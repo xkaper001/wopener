@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://wopener.dev',
+  site: 'https://wopener.com',
   integrations: [
     sitemap({
       // The post-download redirect page is not useful in search results.
