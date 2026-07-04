@@ -9,8 +9,9 @@ picker so you choose which real browser opens it.
 - Background agent (`LSUIElement` in `Info.plist`): no Dock icon; the menu-bar status
   item is the entry point. The main window opens on demand (temporarily flips activation
   policy to `.regular`, back to `.accessory` on close).
-- Opens at login by default via `SMAppService` (`LoginItem.swift`); user can toggle in
-  General pane or disable in System Settings ▸ Login Items.
+- Open-at-login is **opt-in** via `SMAppService` (`LoginItem.swift`); OFF until the user
+  enables the General-pane toggle (App Store 2.4.5(iii): no launch-at-login without
+  consent). Also toggleable in System Settings ▸ Login Items.
 
 ## Architecture (files in `Wopener/`)
 

@@ -28,11 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         didFinishLaunching = true
 
-        // Enable "open at login" by default on first run; respect later user opt-out.
-        if !UserDefaults.standard.bool(forKey: "loginItemInitialized") {
-            LoginItem.setEnabled(true)
-            UserDefaults.standard.set(true, forKey: "loginItemInitialized")
-        }
+        // Open-at-login is OFF until the user opts in via the General pane toggle
+        // (App Store guideline 2.4.5(iii): no launch-at-login without consent).
 
         // Background agent: the menu bar is the only entry point.
         let menuBar = MenuBarController()
