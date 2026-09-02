@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import CTAButton from '../../components/CTAButton.astro';
-import { DOWNLOAD_URL, MIN_MACOS } from '../../site';
+import { DOWNLOAD_URL, MAC_APP_STORE_URL, MIN_MACOS } from '../../site';
 ---
 
 <Layout title="Downloading">
@@ -28,10 +28,14 @@ import { DOWNLOAD_URL, MIN_MACOS } from '../../site';
         <CTAButton href={DOWNLOAD_URL} label="Download Wopener.dmg" />
       </div>
       <p class="mt-4 text-sm text-ink-900/40">
-        {MIN_MACOS} or later. First launch is blocked by macOS —
-        <a href="/download" class="underline underline-offset-2 hover:text-ink-900/70">
-          here’s the one-time fix.
-        </a>
+        {MIN_MACOS} or later. Wopener.dmg is notarized, so it opens with a
+        double-click. Set Wopener as your default browser and start using it.
+        Prefer the
+        <a
+          href={MAC_APP_STORE_URL}
+          class="underline underline-offset-2 hover:text-ink-900/70"
+        >
+          Mac App Store</a>? That build is sandboxed and ready to go.
       </p>
     </section>
   </main>

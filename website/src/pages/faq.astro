@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { MIN_MACOS, LICENSE, REPO_URL } from '../site';
+import { MIN_MACOS, LICENSE, REPO_URL, MAC_APP_STORE_URL } from '../site';
 
 const faqs = [
   {
@@ -30,8 +30,8 @@ const faqs = [
     a: `${MIN_MACOS} or later. Wopener is built with Swift and SwiftUI using Apple's Liquid Glass effects.`,
   },
   {
-    q: 'Why does macOS say it cannot verify the developer?',
-    a: 'Wopener is not signed or notarized yet, so Gatekeeper blocks it on first launch. Right-click (or Control-click) the app, choose Open, then Open again in the dialog. Alternatively, open it once, then go to System Settings, Privacy and Security, and click Open Anyway. You only do this once.',
+    q: 'How do I download Wopener?',
+    a: `The direct DMG on the Download page is notarized and supports per-browser profiles and launch-at-login. Wopener is also live on the Mac App Store at ${MAC_APP_STORE_URL}. Because the App Store build runs inside Apple’s App Sandbox, it cannot read browser profiles, so use the direct DMG for the full profile experience. You can also build Wopener from source; the repo is at ${REPO_URL.replace('https://', '')}.`,
   },
   {
     q: 'Is it open source?',

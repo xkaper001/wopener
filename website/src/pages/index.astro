@@ -4,10 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CTAButton from '../components/CTAButton.astro';
 import Intro from '../components/Intro.astro';
-import { MIN_MACOS, REPO_URL, SPONSOR_URL, NOTARY_GOAL, NOTARY_RAISED, KIMCHI_URL, KIMCHI_LOGO } from '../site';
-
-const fundPct = Math.min(100, Math.round((NOTARY_RAISED / NOTARY_GOAL) * 100));
-const fundDone = NOTARY_RAISED >= NOTARY_GOAL;
+import { MIN_MACOS, REPO_URL, SPONSOR_URL, KIMCHI_URL, KIMCHI_LOGO, MAC_APP_STORE_URL } from '../site';
 
 /*
   Alcove-style home: a big centered hero with a marked word, a picker screenshot,
@@ -91,6 +88,7 @@ const features = [
         style="--reveal-delay: 250ms"
       >
         <CTAButton href="/download" label="Download for Mac" />
+        <CTAButton href={MAC_APP_STORE_URL} variant="appstore" label="Mac App Store" />
         <CTAButton href={REPO_URL} variant="secondary" label="Star on GitHub" altLabel="Open Source" />
       </div>
     </section>
@@ -197,12 +195,10 @@ const features = [
         </div>
 
         <h2 class="text-3xl font-bold tracking-tight sm:text-5xl">
-          The Apple Tax — covered by Kimchi.
+          Notarized and on the Mac App Store.
         </h2>
         <p class="mx-auto mt-4 max-w-md text-base text-ink-900/55 sm:text-lg">
-          Notarising costs $99/yr from Apple. <a href={KIMCHI_URL} target="_blank" rel="noopener noreferrer" class="font-medium text-ink-900 underline underline-offset-2">Kimchi</a> sponsored the
-          Apple Developer Program, so notarised — double-click-to-open — builds are on
-          the way. Until they ship, the one-time Gatekeeper steps still apply.
+          The direct download is a notarized DMG that opens with a double click. Wopener is also live on the Mac App Store. Because the App Store build runs in the sandbox, it can’t read browser profiles — grab the DMG for the full profile experience. <a href={KIMCHI_URL} target="_blank" rel="noopener noreferrer" class="font-medium text-ink-900 underline underline-offset-2">Kimchi</a> sponsored the Apple Developer Program that makes both channels possible.
         </p>
 
         <!-- sponsor credit -->
@@ -218,7 +214,7 @@ const features = [
         </a>
 
         <div class="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
-          <CTAButton href={SPONSOR_URL} variant="secondary" label="Sponsor ongoing notarisation" />
+          <CTAButton href={SPONSOR_URL} variant="secondary" label="Support Wopener" />
         </div>
       </div>
     </section>
@@ -233,6 +229,7 @@ const features = [
       </p>
       <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
         <CTAButton href="/download" label="Download for Mac" />
+        <CTAButton href={MAC_APP_STORE_URL} variant="appstore" label="Mac App Store" />
         <CTAButton href={REPO_URL} variant="secondary" label="Star on GitHub" altLabel="Open Source" />
       </div>
     </section>
@@ -242,16 +239,6 @@ const features = [
 </Layout>
 
 <style>
-  /* Progress fill grows from 0 to its target width once, on first paint. */
-  .fund-fill {
-    width: var(--pct);
-    animation: fund-grow 1.1s var(--ease-out, ease-out) 0.25s both;
-  }
-  @keyframes fund-grow {
-    from { width: 0; }
-    to { width: var(--pct); }
-  }
-
   /* Padlock breathes, shackle gives a little "pop" nudge. */
   .fund-lock { animation: fund-float 4s ease-in-out infinite; }
   .fund-shackle { transform-origin: 12px 8px; animation: fund-pop 4s ease-in-out infinite; }
@@ -265,7 +252,6 @@ const features = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .fund-fill { animation: none; }
     .fund-lock, .fund-shackle { animation: none; }
   }
 </style>

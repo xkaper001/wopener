@@ -9,6 +9,7 @@ import SwiftUI
 
 struct AboutPane: View {
     private static let repoURL = URL(string: "https://github.com/xkaper001/wopener")!
+    private static let macAppStoreURL = URL(string: "https://apps.apple.com/in/app/wopener/id6785099722?mt=12")!
     private static let kimchiURL = URL(string: "https://tr.ee/lpzVfB")!
 
     private let blurb = "macOS only lets one browser be the default, and every link just obeys it. I kept opening work links in my personal browser by accident, so I built Wopener. Now the click pauses and I pick."
@@ -63,8 +64,16 @@ struct AboutPane: View {
                         .foregroundStyle(.tertiary)
                 }
 
+                HStack {
+                    Link(destination: Self.macAppStoreURL) {
+                        Label("Get on Mac App Store", systemImage: "bag")
+                    }
+                    .buttonStyle(.glass)
+                    Spacer(minLength: 0)
+                }
+
                 HStack(spacing: 4) {
-                    Text("Notarisation sponsored by")
+                    Text("Apple Developer Program sponsored by")
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
                     Link("Kimchi", destination: Self.kimchiURL)

@@ -5,6 +5,16 @@ All notable changes to Wopener are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-07-06
+
+### Added
+- Wopener is now available on the Mac App Store:
+  https://apps.apple.com/in/app/wopener/id6785099722?mt=12.
+
+### Changed
+- The sandboxed Mac App Store build does not support per-browser profiles;
+  the direct DMG download continues to support per-browser profiles.
+
 ## [1.1.1] - 2026-07-01
 
 ### Changed
@@ -50,6 +60,7 @@ First stable release.
 
 Initial release.
 
+[1.2.0]: https://github.com/xkaper001/wopener/releases/tag/v1.2.0
 [1.1.1]: https://github.com/xkaper001/wopener/releases/tag/v1.1.1
 [1.1.0]: https://github.com/xkaper001/wopener/releases/tag/v1.1.0
 [1.0.0]: https://github.com/xkaper001/wopener/releases/tag/v1.0.0

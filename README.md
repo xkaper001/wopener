@@ -63,7 +63,23 @@ you.
 
 ## Install
 
-### Build from source
+### 1. Notarized direct DMG (recommended)
+
+The latest release is the primary download:
+
+**[Download Wopener from GitHub Releases](https://github.com/xkaper001/wopener/releases/latest)**
+
+This build is notarized, supports per-browser profiles, and can enable launch-at-login.
+
+### 2. Mac App Store
+
+Wopener is also available on the Mac App Store:
+
+**[Get Wopener on the Mac App Store](https://apps.apple.com/in/app/wopener/id6785099722?mt=12)**
+
+The App Store build is sandboxed and the easiest way to install, but **it does not support per-browser profiles** because sandboxing prevents it from reading other browsers' profiles.
+
+### 3. Build from source
 
 ```sh
 git clone https://github.com/xkaper001/wopener.git
@@ -81,53 +97,21 @@ Or open `Wopener.xcodeproj` in Xcode and run (⌘R).
    Dock ▸ Default web browser → Wopener**.
 3. Click any link — the picker appears.
 
-### "Wopener is damaged / can't be opened" — the Gatekeeper jail
+## Sponsor Wopener
 
-If you grabbed a pre-built `.dmg` (not built it yourself), macOS will refuse it on first
-launch: *"Wopener can't be opened because Apple cannot check it for malicious software."*
+Wopener is free, open-source software released under Apache 2.0. The Apple Developer
+Program and ongoing notarisation are funded by the community so the direct DMG stays
+notarised and the Mac App Store build stays available.
 
-That's **not a bug and not malware** — it's Gatekeeper doing its job on an app that
-hasn't been notarised yet (see below for *why*). Spring it out once and macOS remembers:
+- **[Become a sponsor on GitHub](https://github.com/sponsors/xkaper001)**
+- **$10+ sponsors** get their name in `SPONSORS.md` and the About pane.
+- **$99+** covers another year of notarised releases and App Store distribution.
 
-- **Right-click** (or Control-click) the app → **Open** → **Open** again in the dialog, *or*
-- Open it once, then **System Settings ▸ Privacy & Security ▸ Open Anyway**, *or*
-- From a terminal: `xattr -dr com.apple.quarantine /Applications/Wopener.app`
-
-You only do this once. Building from source skips it entirely — you sign locally.
-
-## 🔓 Help bust Wopener out — the $99 Apple Tax
-
-> ✅ **Update:** **[Kimchi](https://tr.ee/lpzVfB)** sponsored the Apple Developer
-> Program — the first year of the Apple Tax is **covered**. Notarised, double-click-to-open
-> releases are on the way. The Gatekeeper steps above still apply until those ship.
-
-Here's the honest part: **Wopener is currently unsigned and un-notarised** because
-notarising a Mac app requires the Apple Developer Program — **$99/year**, every year,
-forever. This is a free, open-source, Apache-2.0 weekend tool, and thanks to **Kimchi**
-that wall is paid down for year one. Ongoing sponsorship keeps it paid so no scary dialog
-ever comes back.
-
-**The quest:** keep the Apple Tax funded so every release ships notarised — no scary
-dialog, no `xattr` incantations, just double-click-and-go for everyone who comes after.
-
-| Tier | Unlocks |
-|------|---------|
-| ☕ **$1–9** | You bought a brick of the wall we're tearing down. Eternal gratitude + a warm fuzzy. |
-| 🔑 **$10+** | Your name in `SPONSORS.md` and the About pane — co-signers of freedom. |
-| 🪄 **$99 total** | **One full year of notarised releases.** Gatekeeper jail: demolished. |
-| 🛡️ **$99/yr recurring** | Notarisation on autopilot, forever. The wall never comes back. |
-
-> **[→ Sponsor and help notarise Wopener](https://github.com/sponsors/xkaper001)**
-
-Can't spare cash? Free ways to help that move the needle just as much:
+Free ways to help are just as welcome:
 
 - ⭐ **Star the repo** — visibility is fuel.
-- 🐦 **Tell one person** who's tired of "open in the wrong browser." Word of mouth funds word of mouth.
-- 🏢 **Work somewhere with an Apple Developer account?** Notarising a third-party
-  open-source build costs *nothing* extra on an existing account — [open an issue](https://github.com/xkaper001/wopener/issues)
-  and let's talk about co-signing releases.
-
-Every dollar and every star gets Wopener closer to "just works." 🪄
+- 🐦 **Tell one person** who's tired of "open in the wrong browser."
+- 🐛 **[Open an issue](https://github.com/xkaper001/wopener/issues)** with bugs, ideas, or feedback.
 
 ## Usage
 

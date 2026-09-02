@@ -9,6 +9,9 @@ export const CF_BEACON_TOKEN = ""; // paste token from CF dashboard
 // Direct .dmg download. GitHub keeps /releases/latest/download/<asset>
 export const DOWNLOAD_URL = "https://github.com/xkaper001/wopener/releases/latest/download/Wopener.dmg";
 
+// Mac App Store listing
+export const MAC_APP_STORE_URL = "https://apps.apple.com/in/app/wopener/id6785099722?mt=12";
+
 export const REPO_URL = "https://github.com/xkaper001/wopener";
 export const SUPPORT_EMAIL = "wopener@xkaper.dev";
 export const RELEASES_URL = "https://github.com/xkaper001/wopener/releases";
