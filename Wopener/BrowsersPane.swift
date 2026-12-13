@@ -97,7 +97,38 @@ struct BrowsersPane: View {
                 .onMove { manager.move(from: $0, to: $1) }
             }
             .listStyle(.inset)
+
+            profileReport
         }
+    }
+
+    /// Why each Chromium browser does or doesn't show per-profile tiles.
+    private var profileReport: some View {
+        DisclosureGroup("Profile detection") {
+            VStack(alignment: .leading, spacing: 6) {
+                let entries = ProfileStore.report.sorted { $0.key < $1.key }
+                if entries.isEmpty {
+                    Text("No Chromium-based browsers found.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(entries, id: \.key) { entry in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(entry.key)
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        Text(entry.value)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                }
+                Button("Rescan") { refreshStatus() }
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 4)
+        }
+        .font(.system(size: 12))
     }
 
     private func refreshStatus() {

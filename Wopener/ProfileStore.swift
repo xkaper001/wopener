@@ -84,52 +84,85 @@ enum ProfileStore {
         realHome.appendingPathComponent("Library/Application Support", isDirectory: true)
     }
 
+    /// Last detection result per bundle ID, shown in the Browsers pane so missing
+    /// profiles can be explained without a debugger.
+    private(set) static var report: [String: String] = [:]
+
     /// Profiles for the given browser. Empty unless the browser is Chromium-based and
     /// has more than one profile (a single profile needs no picker entry of its own —
     /// the plain browser entry already launches it).
+    ///
+    /// Two sources are merged: `Local State` → `profile.info_cache` (names + photos),
+    /// and a scan of the data folder for `Default` / `Profile N` folders, each read
+    /// from its own `Preferences`. The scan keeps profiles visible when `Local State`
+    /// can't be read or parsed.
     static func profiles(forBundleID id: String, appURL: URL) -> [BrowserProfile] {
-        guard !unsupported.contains(id), let base = dataDirectory(forBundleID: id, appURL: appURL)
-        else { return [] }
+        guard !unsupported.contains(id) else { return [] }
+        let chromium = chromiumDataDirs[id] != nil || isChromiumBased(appURL)
+        if isSandboxed {
+            if chromium {
+                note(id, "App Sandbox is on (Wopener-MAS / Release-AppStore). Use the Wopener scheme for profiles.")
+            }
+            return []
+        }
+        guard let base = dataDirectory(forBundleID: id, appURL: appURL) else {
+            if chromium { note(id, "No data folder found in ~/Library/Application Support") }
+            return []
+        }
 
+        var byDir: [String: BrowserProfile] = [:]
+        var problems: [String] = []
+
+        // 1. Local State
         let localState = base.appendingPathComponent("Local State")
-        guard let data = try? Data(contentsOf: localState) else {
-            if isSandboxed {
-                log.notice("\(id, privacy: .public): can't read Local State — App Sandbox is on (Release-AppStore / Wopener-MAS scheme). Profiles need the unsandboxed Wopener scheme.")
+        do {
+            let data = try Data(contentsOf: localState)
+            let json = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+            if let profile = (json as? [String: Any])?["profile"] as? [String: Any],
+               let cache = profile["info_cache"] as? [String: Any] {
+                for (directory, value) in cache {
+                    // Skip stale cache entries whose folder no longer exists.
+                    guard FileManager.default.fileExists(
+                        atPath: base.appendingPathComponent(directory).path) else { continue }
+                    let info = value as? [String: Any]
+                    let name = (info?["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? directory
+                    byDir[directory] = BrowserProfile(directory: directory, name: name,
+                                                      avatarURL: avatarURL(base, directory, info))
+                }
             } else {
-                log.notice("\(id, privacy: .public): no Local State at \(localState.path, privacy: .public)")
+                problems.append("Local State has no profile list")
             }
+        } catch {
+            problems.append("Local State unreadable: \(error.localizedDescription)")
+        }
+
+        // 2. Folder scan (fills gaps / works when Local State failed)
+        if let items = try? FileManager.default.contentsOfDirectory(atPath: base.path) {
+            for directory in items where byDir[directory] == nil
+                && (directory == "Default" || directory.hasPrefix("Profile ")) {
+                let prefs = base.appendingPathComponent(directory).appendingPathComponent("Preferences")
+                guard FileManager.default.fileExists(atPath: prefs.path) else { continue }
+                var name = directory
+                if let data = try? Data(contentsOf: prefs),
+                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let profile = json["profile"] as? [String: Any],
+                   let n = profile["name"] as? String, !n.isEmpty {
+                    name = n
+                }
+                byDir[directory] = BrowserProfile(directory: directory, name: name, avatarURL: nil)
+            }
+        } else {
+            problems.append("Can't list \(base.path)")
+        }
+
+        var result = Array(byDir.values)
+        let summary = "\(result.count) profile(s) in \(base.path)"
+            + (problems.isEmpty ? "" : " — " + problems.joined(separator: "; "))
+        guard result.count > 1 else {
+            note(id, result.count == 1 ? "Only one profile — shown as a single tile. \(summary)" : summary)
             return []
         }
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let profile = json["profile"] as? [String: Any],
-              let cache = profile["info_cache"] as? [String: Any]
-        else {
-            log.notice("\(id, privacy: .public): Local State has no profile.info_cache")
-            return []
-        }
-
-        var result: [BrowserProfile] = []
-        for (directory, value) in cache {
-            // Skip stale cache entries whose directory no longer exists on disk.
-            guard FileManager.default.fileExists(
-                atPath: base.appendingPathComponent(directory).path) else { continue }
-            let info = value as? [String: Any]
-            let name = (info?["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? directory
-
-            // The Google account photo, when signed in, lives on disk inside the
-            // profile dir under the name in `gaia_picture_file_name`. The built-in
-            // `avatar_icon` (chrome://theme/IDR_PROFILE_AVATAR_NN) is baked into the
-            // browser's resources.pak and not reachable, so it's left to the monogram.
-            var avatarURL: URL?
-            if let file = info?["gaia_picture_file_name"] as? String, !file.isEmpty {
-                let candidate = base.appendingPathComponent(directory).appendingPathComponent(file)
-                if FileManager.default.fileExists(atPath: candidate.path) { avatarURL = candidate }
-            }
-            result.append(BrowserProfile(directory: directory, name: name, avatarURL: avatarURL))
-        }
-
-        log.debug("\(id, privacy: .public): \(result.count) profile(s) in \(base.path, privacy: .public)")
-        guard result.count > 1 else { return [] }
+        note(id, summary, error: !problems.isEmpty)
 
         // "Default" first, then alphabetical by display name.
         result.sort {
@@ -140,15 +173,32 @@ enum ProfileStore {
         return result
     }
 
+    /// The Google account photo, when signed in, lives inside the profile folder under
+    /// `gaia_picture_file_name`. Built-in chrome://theme avatars aren't reachable, so
+    /// those profiles fall back to the monogram.
+    private static func avatarURL(_ base: URL, _ directory: String, _ info: [String: Any]?) -> URL? {
+        guard let file = info?["gaia_picture_file_name"] as? String, !file.isEmpty else { return nil }
+        let candidate = base.appendingPathComponent(directory).appendingPathComponent(file)
+        return FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
+    }
+
+    private static func note(_ id: String, _ message: String, error: Bool = false) {
+        report[id] = message
+        if error { log.error("\(id, privacy: .public): \(message, privacy: .public)") }
+        else { log.notice("\(id, privacy: .public): \(message, privacy: .public)") }
+    }
+
     // MARK: Data-directory resolution
 
     /// The browser's user-data directory: from the known table, else probed for a
     /// Chromium-based app.
     private static func dataDirectory(forBundleID id: String, appURL: URL) -> URL? {
         if let relative = chromiumDataDirs[id] {
-            return appSupport.appendingPathComponent(relative, isDirectory: true)
+            let dir = appSupport.appendingPathComponent(relative, isDirectory: true)
+            if FileManager.default.fileExists(atPath: dir.path) { return dir }
+            // Known browser but not where expected (renamed/relocated) — probe below.
         }
-        guard isChromiumBased(appURL) else { return nil }
+        guard chromiumDataDirs[id] != nil || isChromiumBased(appURL) else { return nil }
 
         let bundle = Bundle(url: appURL)
         let names = [

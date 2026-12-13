@@ -59,8 +59,15 @@ final class BrowserManager {
     func refresh() {
         let appURLs = NSWorkspace.shared.urlsForApplications(toOpen: Self.probeURL)
         var found: [Browser] = []
-        for appURL in appURLs {
-            guard let bid = Bundle(url: appURL)?.bundleIdentifier, bid != selfBundleID else { continue }
+        var seen: Set<String> = []
+        // /Applications copies first, so a stray duplicate (Downloads, a mounted DMG,
+        // an old copy) never shadows the real install.
+        let ordered = appURLs.sorted { lhs, rhs in
+            lhs.path.hasPrefix("/Applications/") && !rhs.path.hasPrefix("/Applications/")
+        }
+        for appURL in ordered {
+            guard let bid = Bundle(url: appURL)?.bundleIdentifier, bid != selfBundleID,
+                  seen.insert(bid).inserted else { continue }
             let name = FileManager.default.displayName(atPath: appURL.path)
                 .replacingOccurrences(of: ".app", with: "")
 

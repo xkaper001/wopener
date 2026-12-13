@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   up without restarting Wopener.
 
 ### Fixed
+- Chrome profiles not appearing: profiles are now also found by scanning the
+  browser's profile folders when `Local State` can't be read or parsed, duplicate
+  installs of the same browser no longer collide, and Browsers ▸ Profile detection
+  shows why each Chromium browser does or doesn't get per-profile tiles.
 - `.html` files opened with Wopener launched the app but did nothing.
 - Profile discovery now resolves the real home folder and logs why profiles are
   missing (Console / Xcode, category "Profiles").
