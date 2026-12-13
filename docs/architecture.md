@@ -15,8 +15,7 @@ lives in `Wopener/`.
 | `BrowserOrderStore.swift` | Persists the custom browser order and per-browser enabled toggles in `UserDefaults`. |
 | `ProfileStore.swift` | Reads Chromium `Local State` to discover per-profile launch dirs and account photos. |
 | `ProfileBadgeView.swift` | Circular profile badge (account photo or monogram). |
-| `PickerPosition.swift` | Nine screen anchors plus Near pointer placement. |
-| `PickerPlacement.swift` | Pure placement geometry: first-browser pointer anchoring and visible-screen clamping. |
+| `PickerPosition.swift` | The nine on-screen anchor positions for the picker cluster. |
 | `PickerAppearance.swift` | Appearance options, `Appearance.Key` UserDefaults keys + defaults, presets, hex colours. |
 | `AppearancePane.swift` | Appearance tab: live preview (real `PickerOverlay` on a scaled canvas), presets, every visual control. |
 | `FullDiskAccess.swift` | Full Disk Access check, self-registration in the Settings list, and the Settings deep link. |

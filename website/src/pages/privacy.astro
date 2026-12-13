@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SUPPORT_EMAIL } from '../site';
 
-const LAST_UPDATED = 'July 1, 2026';
+const LAST_UPDATED = 'December 13, 2026';
 
 const sections = [
   {
@@ -14,6 +14,14 @@ const sections = [
   {
     h: 'What stays on your Mac',
     p: 'Your browser order and enable toggles, your saved-for-later links, and your picker preferences are stored locally in the app’s settings (UserDefaults) on your device. This data never leaves your Mac and is never transmitted to us or anyone else.',
+  },
+  {
+    h: 'Browser profiles and Full Disk Access',
+    p: 'To show one tile per profile, the direct-download build reads each Chromium browser’s profile list (its “Local State” and “Preferences” files) to get profile names and the signed-in account photo. It reads nothing else: no history, cookies, passwords or tabs. Google Chrome keeps that folder behind macOS privacy protection, so Chrome profiles need Full Disk Access, which you grant yourself in System Settings and can revoke anytime. To appear in that list and to check whether access is on, Wopener opens and immediately closes a few protected system files (such as Safari’s bookmarks file) without reading their contents. The Mac App Store build does none of this.',
+  },
+  {
+    h: 'Appearance preview',
+    p: 'The Appearance settings can show your current desktop wallpaper behind the live preview. The image is read locally to draw the preview and is never stored or sent anywhere.',
   },
   {
     h: 'Network activity',
