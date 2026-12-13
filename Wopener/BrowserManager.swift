@@ -58,6 +58,7 @@ final class BrowserManager {
     /// apply the user's saved custom order.
     func refresh() {
         let appURLs = NSWorkspace.shared.urlsForApplications(toOpen: Self.probeURL)
+        ProfileStore.resetReport()
         var found: [Browser] = []
         var seen: Set<String> = []
         // /Applications copies first, so a stray duplicate (Downloads, a mounted DMG,
@@ -85,6 +86,9 @@ final class BrowserManager {
             }
         }
         found.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        #if DEBUG
+        print("[Wopener] Profile detection\n" + ProfileStore.reportText)
+        #endif
         browsers = store.apply(to: found)
     }
 

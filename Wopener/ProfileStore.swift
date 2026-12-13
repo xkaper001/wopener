@@ -97,8 +97,16 @@ enum ProfileStore {
     /// from its own `Preferences`. The scan keeps profiles visible when `Local State`
     /// can't be read or parsed.
     static func profiles(forBundleID id: String, appURL: URL) -> [BrowserProfile] {
-        guard !unsupported.contains(id) else { return [] }
+        currentApp = appURL.path
+        guard !unsupported.contains(id) else {
+            note(id, "Profiles not supported (uses its own Spaces model)")
+            return []
+        }
         let chromium = chromiumDataDirs[id] != nil || isChromiumBased(appURL)
+        guard chromium else {
+            note(id, "Not Chromium-based — no profile tiles")
+            return []
+        }
         if isSandboxed {
             if chromium {
                 note(id, "App Sandbox is on (Wopener-MAS / Release-AppStore). Use the Wopener scheme for profiles.")
@@ -182,10 +190,22 @@ enum ProfileStore {
         return FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
     }
 
+    /// App path of the browser being inspected, included in each report line.
+    private static var currentApp = ""
+
+    /// Clear the report before a fresh scan.
+    static func resetReport() { report = [:] }
+
+    /// The whole report as plain text, for the Copy button and the console.
+    static var reportText: String {
+        report.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: "\n")
+    }
+
     private static func note(_ id: String, _ message: String, error: Bool = false) {
-        report[id] = message
-        if error { log.error("\(id, privacy: .public): \(message, privacy: .public)") }
-        else { log.notice("\(id, privacy: .public): \(message, privacy: .public)") }
+        let line = "\(message)\n    app: \(currentApp)"
+        report[id] = line
+        if error { log.error("\(id, privacy: .public): \(line, privacy: .public)") }
+        else { log.notice("\(id, privacy: .public): \(line, privacy: .public)") }
     }
 
     // MARK: Data-directory resolution

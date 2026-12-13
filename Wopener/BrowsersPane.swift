@@ -5,11 +5,13 @@
 //  Manage default-browser status and the discovered browser list.
 //
 
+import AppKit
 import SwiftUI
 
 struct BrowsersPane: View {
     @State private var manager = BrowserManager.shared
     @State private var isDefault = BrowserManager.shared.isDefaultBrowser()
+    @State private var showReport = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -102,38 +104,80 @@ struct BrowsersPane: View {
         }
     }
 
-    /// Why each Chromium browser does or doesn't show per-profile tiles.
+    /// Why each browser does or doesn't show per-profile tiles. Shown in a fixed-size
+    /// popover so it never competes with the List for layout space.
     private var profileReport: some View {
-        DisclosureGroup("Profile detection") {
-            VStack(alignment: .leading, spacing: 6) {
-                let entries = ProfileStore.report.sorted { $0.key < $1.key }
-                if entries.isEmpty {
-                    Text("No Chromium-based browsers found.")
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(entries, id: \.key) { entry in
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(entry.key)
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        Text(entry.value)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    }
-                }
-                Button("Rescan") { refreshStatus() }
-                    .buttonStyle(.glass)
-                    .controlSize(.small)
+        HStack {
+            Spacer()
+            Button {
+                refreshStatus()
+                showReport = true
+            } label: {
+                Label("Profile detection…", systemImage: "stethoscope")
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 4)
+            .buttonStyle(.glass)
+            .controlSize(.small)
+            .popover(isPresented: $showReport, arrowEdge: .top) {
+                ProfileReportView(onRescan: refreshStatus)
+            }
         }
-        .font(.system(size: 12))
     }
 
     private func refreshStatus() {
         manager.refresh()
         isDefault = manager.isDefaultBrowser()
+    }
+}
+
+/// Per-browser profile detection results, with Rescan and Copy.
+private struct ProfileReportView: View {
+    let onRescan: () -> Void
+    @State private var entries: [(key: String, value: String)] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Profile detection")
+                .font(.system(size: 13, weight: .semibold))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    if entries.isEmpty {
+                        Text("No browsers found.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(entries, id: \.key) { entry in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.key)
+                                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            Text(entry.value)
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .textSelection(.enabled)
+            }
+            HStack {
+                Button("Rescan") {
+                    onRescan()
+                    load()
+                }
+                Spacer()
+                Button("Copy Report") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(ProfileStore.reportText, forType: .string)
+                }
+            }
+            .controlSize(.small)
+        }
+        .padding(14)
+        .frame(width: 460, height: 340)
+        .onAppear(perform: load)
+    }
+
+    private func load() {
+        entries = ProfileStore.report.sorted { $0.key < $1.key }.map { (key: $0.key, value: $0.value) }
     }
 }
 
