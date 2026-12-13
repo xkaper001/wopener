@@ -15,10 +15,11 @@ lives in `Wopener/`.
 | `BrowserOrderStore.swift` | Persists the custom browser order and per-browser enabled toggles in `UserDefaults`. |
 | `ProfileStore.swift` | Reads Chromium `Local State` to discover per-profile launch dirs and account photos. |
 | `ProfileBadgeView.swift` | Circular profile badge (account photo or monogram). |
-| `PickerPosition.swift` | The 9 on-screen anchor positions for the picker. |
+| `PickerPosition.swift` | Nine screen anchors plus Near pointer placement. |
+| `PickerPlacement.swift` | Pure placement geometry: first-browser pointer anchoring and visible-screen clamping. |
 | `SavedLink.swift` | `SavedLink` model + `SavedLinksStore` (JSON in `UserDefaults`). |
-| `PickerWindowController.swift` | The borderless `NSPanel` mechanics — full-screen, pop-up-menu level, clear background. |
-| `BrowserPickerView.swift` | The picker UI — backdrop, URL chip, glass tile card, hover/keyboard selection. |
+| `PickerWindowController.swift` | Borderless overlay panel; snapshots screen-local pointer, usable screen bounds, and running browser apps before activation. |
+| `BrowserPickerView.swift` | Picker UI with scalable icons, horizontally scrollable destinations, URL inspection, running-app indicators, and hover/keyboard selection. |
 | `MainWindowView.swift` | Sidebar-navigated main window. |
 | `SavedLinksPane.swift` · `BrowsersPane.swift` · `GeneralPane.swift` · `AboutPane.swift` | The four main-window tabs. |
 
