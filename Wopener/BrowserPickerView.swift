@@ -54,6 +54,8 @@ struct PickerOverlay: View {
     @AppStorage(Appearance.Key.tintHex) private var tintHex = Appearance.tintHex
     @AppStorage(Appearance.Key.tintStrength) private var tintStrength = Appearance.tintStrength
     @AppStorage(Appearance.Key.backdropDim) private var backdropDim = Appearance.backdropDim
+    @AppStorage(Appearance.Key.screenShadow) private var screenShadowRaw = Appearance.screenShadow
+    @AppStorage(Appearance.Key.lensHighlight) private var lensHighlight = Appearance.lensHighlight
     @AppStorage(Appearance.Key.cornerRadius) private var cornerRadius = Appearance.cornerRadius
     @AppStorage(Appearance.Key.iconSize) private var iconSizeValue = Appearance.iconSize
     @AppStorage(Appearance.Key.tileSpacing) private var tileSpacing = Appearance.tileSpacing
@@ -108,10 +110,10 @@ struct PickerOverlay: View {
 
     var body: some View {
         ZStack {
-            // Scrim — barely there by default (4 %); adjustable in Appearance.
-            // Click cancels.
-            Color.black
-                .opacity(appeared ? backdropDim : 0)
+            // Screen shadow (style + strength from Appearance). Click cancels.
+            screenShadowLayer
+                .opacity(appeared ? 1 : 0)
+                .animation(motion == .none ? nil : .easeOut(duration: 0.3), value: appeared)
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { if !isPreview { onCancel() } }
@@ -138,6 +140,66 @@ struct PickerOverlay: View {
             if !isPreview { focused = true }
         }
         .onKeyPress(action: { press in isPreview ? .ignored : handleKey(press) })
+    }
+
+    // MARK: Screen shadow
+
+    private var screenShadow: ScreenShadow { ScreenShadow(rawValue: screenShadowRaw) ?? .vignette }
+
+    @ViewBuilder
+    private var screenShadowLayer: some View {
+        let k = backdropDim
+        switch screenShadow {
+        case .none:
+            Color.clear
+        case .dim:
+            Color.black.opacity(k)
+        case .vignette:
+            // Light touch in the middle, full strength at the corners.
+            EllipticalGradient(
+                stops: [
+                    .init(color: .black.opacity(k * 0.12), location: 0),
+                    .init(color: .black.opacity(k * 0.35), location: 0.45),
+                    .init(color: .black.opacity(k), location: 1),
+                ],
+                center: .center, startRadiusFraction: 0, endRadiusFraction: 0.75)
+        case .spotlight:
+            // A clear pool around the picker, falling off into shadow.
+            EllipticalGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: .clear, location: 0.12),
+                    .init(color: .black.opacity(k * 0.7), location: 0.4),
+                    .init(color: .black.opacity(k), location: 1),
+                ],
+                center: pickerPosition.unitPoint, startRadiusFraction: 0, endRadiusFraction: 1)
+        }
+    }
+
+    // MARK: Glass rim (border + lens highlight)
+
+    /// Border plus a lens-style highlight: a light edge that is brighter at the
+    /// top-left and a soft glint, stacked on the system glass. SwiftUI exposes no
+    /// refraction parameter, so this is how the "depth" of the glass is tuned.
+    private func rim<S: InsettableShape>(_ shape: S) -> some View {
+        let h = lensHighlight
+        return ZStack {
+            if h > 0.001 {
+                shape
+                    .fill(EllipticalGradient(
+                        colors: [.white.opacity(0.28 * h), .clear],
+                        center: UnitPoint(x: 0.22, y: 0), startRadiusFraction: 0, endRadiusFraction: 0.65))
+                    .blendMode(.plusLighter)
+                shape
+                    .strokeBorder(LinearGradient(
+                        colors: [.white.opacity(0.9 * h), .white.opacity(0.08 * h), .white.opacity(0.45 * h)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing),
+                                  lineWidth: 1 + h)
+                    .blendMode(.plusLighter)
+            }
+            shape.strokeBorder(borderStyle, lineWidth: borderLineWidth)
+        }
+        .allowsHitTesting(false)
     }
 
     // MARK: Detached URL chip
@@ -167,11 +229,7 @@ struct PickerOverlay: View {
             }
             .buttonStyle(.plain)
             .glassEffect(glass.interactive(!isPreview), in: .capsule)
-            .overlay {
-                Capsule()
-                    .strokeBorder(borderStyle, lineWidth: borderLineWidth)
-                    .allowsHitTesting(false)
-            }
+            .overlay { rim(Capsule()) }
         }
         .fixedSize()
         .scaleEffect(chipBounce ? 0.92 : 1)
@@ -220,11 +278,7 @@ struct PickerOverlay: View {
         }
         .padding(cardPadding)
         .glassEffect(glass, in: .rect(cornerRadius: cardRadius))
-        .overlay {
-            RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
-                .strokeBorder(borderStyle, lineWidth: borderLineWidth)
-                .allowsHitTesting(false)
-        }
+        .overlay { rim(RoundedRectangle(cornerRadius: cardRadius, style: .continuous)) }
         .animation(motion.selection, value: selected)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = $0 }
     }

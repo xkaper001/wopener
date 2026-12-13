@@ -84,7 +84,9 @@ link — the picker appears.
   group or they land in Copy Bundle Resources.)
 - Picker design is **glass-first** (`.glassEffect`, `GlassEffectContainer`). Every
   visual value is read from `Appearance.Key` via `@AppStorage`; add new knobs there
-  (key + default + reset list) so the picker and the preview stay in sync. For any
+  (key + default + reset list) so the picker and the preview stay in sync.
+  Liquid Glass exposes no refraction/lensing parameter (only variant, tint,
+  interactive); the "Lens highlight" setting is a drawn rim/glint overlay. For any
   SwiftUI / Liquid Glass API question, use **context7** (`/avdlee/swiftui-agent-skill`),
   not the local liquid-glass skill.
 - **Always show the picker** — no routing memory, no per-domain rules. Don't add rule

@@ -42,4 +42,19 @@ enum PickerPosition: String, CaseIterable, Identifiable {
         case .bottomTrailing: return .bottomTrailing
         }
     }
+
+    /// Approximate centre of the picker on screen, for the spotlight shadow.
+    var unitPoint: UnitPoint {
+        switch self {
+        case .center:         return .center
+        case .top:            return UnitPoint(x: 0.5, y: 0.12)
+        case .bottom:         return UnitPoint(x: 0.5, y: 0.88)
+        case .leading:        return UnitPoint(x: 0.14, y: 0.5)
+        case .trailing:       return UnitPoint(x: 0.86, y: 0.5)
+        case .topLeading:     return UnitPoint(x: 0.14, y: 0.12)
+        case .topTrailing:    return UnitPoint(x: 0.86, y: 0.12)
+        case .bottomLeading:  return UnitPoint(x: 0.14, y: 0.88)
+        case .bottomTrailing: return UnitPoint(x: 0.86, y: 0.88)
+        }
+    }
 }

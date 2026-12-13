@@ -16,6 +16,8 @@ struct AppearancePane: View {
     @AppStorage(Appearance.Key.tintHex) private var tintHex = Appearance.tintHex
     @AppStorage(Appearance.Key.tintStrength) private var tintStrength = Appearance.tintStrength
     @AppStorage(Appearance.Key.backdropDim) private var backdropDim = Appearance.backdropDim
+    @AppStorage(Appearance.Key.screenShadow) private var screenShadowRaw = Appearance.screenShadow
+    @AppStorage(Appearance.Key.lensHighlight) private var lensHighlight = Appearance.lensHighlight
     @AppStorage(Appearance.Key.cornerRadius) private var cornerRadius = Appearance.cornerRadius
     @AppStorage(Appearance.Key.iconSize) private var iconSize = Appearance.iconSize
     @AppStorage(Appearance.Key.tileSpacing) private var tileSpacing = Appearance.tileSpacing
@@ -51,6 +53,7 @@ struct AppearancePane: View {
                 VStack(alignment: .leading, spacing: 16) {
                     presetsSection
                     materialSection
+                    screenShadowSection
                     shapeSection
                     borderSection
                     behaviourSection
@@ -269,28 +272,47 @@ struct AppearancePane: View {
 
             Divider().padding(.vertical, 4)
 
-            sliderRow("Backdrop dim", value: $backdropDim, in: 0...0.5, step: 0.01,
-                      display: backdropDim < 0.005 ? "Off" : "\(Int((backdropDim * 100).rounded()))%")
-            caption("How much the screen behind the picker darkens. Off keeps your windows fully visible.")
+            sliderRow("Lens highlight", value: $lensHighlight, in: 0...1, step: 0.05,
+                      display: lensHighlight < 0.005 ? "Off" : "\(Int((lensHighlight * 100).rounded()))%")
+            caption("Adds depth with a bright, curved edge and a top-left glint. macOS bends the light through the glass itself and doesn't let apps change that, so this highlight is how you tune the depth.")
         }
     }
 
-    private var tintBinding: Binding<Color> {
-        Binding(get: { Color(hex: tintHex) }, set: { tintHex = $0.hexString })
+    // MARK: Screen shadow
+
+    private var screenShadow: ScreenShadow { ScreenShadow(rawValue: screenShadowRaw) ?? .vignette }
+
+    private var screenShadowSection: some View {
+        section("Screen Shadow") {
+            HStack(spacing: 10) {
+                ForEach(ScreenShadow.allCases) { s in
+                    optionCard(symbol: s.symbol, label: s.label, hint: s.hint,
+                               active: screenShadow == s) {
+                        withAnimation(.snappy) { screenShadowRaw = s.rawValue }
+                        replay()
+                    }
+                }
+            }
+            if screenShadow != .none {
+                Divider().padding(.vertical, 4)
+                sliderRow("Strength", value: $backdropDim, in: 0.05...0.8, step: 0.01,
+                          display: "\(Int((backdropDim * 100).rounded()))%")
+            }
+            caption("Shades your screen behind the picker while it's open. Click anywhere in the shade to cancel.")
+        }
     }
 
-    private func materialCard(_ m: PickerMaterial) -> some View {
-        let active = material == m
-        return Button {
-            withAnimation(.snappy) { materialRaw = m.rawValue }
-        } label: {
+    /// A selectable card with an icon, title and one-line hint.
+    private func optionCard(symbol: String, label: String, hint: String, active: Bool,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             VStack(spacing: 6) {
-                Image(systemName: m.symbol)
+                Image(systemName: symbol)
                     .font(.system(size: 18))
                     .foregroundStyle(active ? Color.accentColor : .secondary)
-                Text(m.label)
+                Text(label)
                     .font(.system(size: 12, weight: .medium))
-                Text(materialHint(m))
+                Text(hint)
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -310,6 +332,16 @@ struct AppearancePane: View {
             .contentShape(.rect(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+    }
+
+    private var tintBinding: Binding<Color> {
+        Binding(get: { Color(hex: tintHex) }, set: { tintHex = $0.hexString })
+    }
+
+    private func materialCard(_ m: PickerMaterial) -> some View {
+        optionCard(symbol: m.symbol, label: m.label, hint: materialHint(m), active: material == m) {
+            withAnimation(.snappy) { materialRaw = m.rawValue }
+        }
     }
 
     private func materialHint(_ m: PickerMaterial) -> String {

@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Edge padding and tile padding controls (tighten the space between the icons and
   the glass edge, not just between icons), and a configurable border (on/off, colour,
   width, opacity) that defaults to a white rim instead of the dark-looking glass edge.
+- Screen shadow while the picker is open, with four styles (None, Dim, Vignette,
+  Spotlight) and a strength slider; Vignette is the default.
+- Lens highlight slider for the glass: a refraction-style bright edge and glint.
+  (SwiftUI's Liquid Glass has no public refraction control, so this tunes the look.)
 
 ### Changed
 - Picker redesigned: clear Liquid Glass by default with a much lighter backdrop dim

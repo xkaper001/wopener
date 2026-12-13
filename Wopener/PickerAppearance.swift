@@ -34,6 +34,40 @@ enum PickerMaterial: String, CaseIterable, Identifiable {
     }
 }
 
+/// The shadow cast over the whole screen while the picker is open.
+enum ScreenShadow: String, CaseIterable, Identifiable {
+    case none       // screen untouched
+    case dim        // even darkening
+    case vignette   // dark edges, clear middle
+    case spotlight  // dark everywhere except a pool of light around the picker
+
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .none:      return "None"
+        case .dim:       return "Dim"
+        case .vignette:  return "Vignette"
+        case .spotlight: return "Spotlight"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .none:      return "rectangle"
+        case .dim:       return "rectangle.fill"
+        case .vignette:  return "circle.dotted.circle"
+        case .spotlight: return "light.max"
+        }
+    }
+    var hint: String {
+        switch self {
+        case .none:      return "Screen stays as is"
+        case .dim:       return "Even shade everywhere"
+        case .vignette:  return "Darker towards the edges"
+        case .spotlight: return "Light pool on the picker"
+        }
+    }
+}
+
 /// How the highlighted browser tile is marked.
 enum PickerSelectionStyle: String, CaseIterable, Identifiable {
     case fill, ring, lift
@@ -87,7 +121,9 @@ enum Appearance {
         static let material = "pickerMaterial"
         static let tintHex = "pickerTintHex"
         static let tintStrength = "pickerTintStrength"
-        static let backdropDim = "pickerBackdropDim"
+        static let backdropDim = "pickerBackdropDim"      // screen-shadow strength
+        static let screenShadow = "pickerScreenShadow"
+        static let lensHighlight = "pickerLensHighlight"
         static let cornerRadius = "pickerCornerRadius"
         static let iconSize = "pickerIconSize"
         static let tileSpacing = "pickerTileSpacing"
@@ -111,7 +147,9 @@ enum Appearance {
     static let material = PickerMaterial.clear.rawValue
     static let tintHex = "#7A5CFF"
     static let tintStrength = 0.35
-    static let backdropDim = 0.04
+    static let backdropDim = 0.35
+    static let screenShadow = ScreenShadow.vignette.rawValue
+    static let lensHighlight = 0.5
     static let cornerRadius = 28.0
     static let iconSize = 56.0
     static let tileSpacing = 4.0
@@ -127,7 +165,8 @@ enum Appearance {
     /// Restore every appearance setting to its default.
     static func reset() {
         let d = UserDefaults.standard
-        [Key.material, Key.tintHex, Key.tintStrength, Key.backdropDim, Key.cornerRadius,
+        [Key.material, Key.tintHex, Key.tintStrength, Key.backdropDim, Key.screenShadow,
+         Key.lensHighlight, Key.cornerRadius,
          Key.iconSize, Key.tileSpacing, Key.cardPadding, Key.tilePadding, Key.showBorder,
          Key.borderHex, Key.borderWidth, Key.borderOpacity, Key.selectionStyle, Key.motion, Key.showURLChip,
          Key.showNameLabel, Key.showNumberHints, Key.showSaveTile, Key.urlChipBelow,
@@ -153,22 +192,22 @@ struct AppearancePreset: Identifiable {
 
     static let all: [AppearancePreset] = [
         .init(id: "crystal", name: "Crystal", material: .clear, tintHex: Appearance.tintHex,
-              tintStrength: 0.35, backdropDim: 0.0, cornerRadius: 28, iconSize: 56,
+              tintStrength: 0.35, backdropDim: 0.25, cornerRadius: 28, iconSize: 56,
               tileSpacing: 4, selection: .fill, motion: .bouncy),
         .init(id: "frost", name: "Frost", material: .frosted, tintHex: Appearance.tintHex,
-              tintStrength: 0.35, backdropDim: 0.08, cornerRadius: 26, iconSize: 56,
+              tintStrength: 0.35, backdropDim: 0.35, cornerRadius: 26, iconSize: 56,
               tileSpacing: 4, selection: .fill, motion: .smooth),
         .init(id: "aurora", name: "Aurora", material: .tinted, tintHex: "#7A5CFF",
-              tintStrength: 0.4, backdropDim: 0.06, cornerRadius: 32, iconSize: 60,
+              tintStrength: 0.4, backdropDim: 0.45, cornerRadius: 32, iconSize: 60,
               tileSpacing: 6, selection: .ring, motion: .bouncy),
         .init(id: "sunset", name: "Sunset", material: .tinted, tintHex: "#FF7A45",
-              tintStrength: 0.35, backdropDim: 0.04, cornerRadius: 30, iconSize: 56,
+              tintStrength: 0.35, backdropDim: 0.4, cornerRadius: 30, iconSize: 56,
               tileSpacing: 4, selection: .lift, motion: .bouncy),
         .init(id: "compact", name: "Compact", material: .clear, tintHex: Appearance.tintHex,
-              tintStrength: 0.35, backdropDim: 0.0, cornerRadius: 20, iconSize: 42,
+              tintStrength: 0.35, backdropDim: 0.2, cornerRadius: 20, iconSize: 42,
               tileSpacing: 2, selection: .fill, motion: .smooth),
         .init(id: "bold", name: "Bold", material: .frosted, tintHex: Appearance.tintHex,
-              tintStrength: 0.35, backdropDim: 0.15, cornerRadius: 36, iconSize: 72,
+              tintStrength: 0.35, backdropDim: 0.55, cornerRadius: 36, iconSize: 72,
               tileSpacing: 8, selection: .lift, motion: .bouncy),
     ]
 
