@@ -6,6 +6,47 @@ import CTAButton from '../components/CTAButton.astro';
 import Intro from '../components/Intro.astro';
 import { MIN_MACOS, REPO_URL, SPONSOR_URL, KIMCHI_URL, KIMCHI_LOGO, MAC_APP_STORE_URL } from '../site';
 
+const SITE = 'https://wopener.com';
+const homeJsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    '@id': `${SITE}/#app`,
+    name: 'Wopener',
+    alternateName: 'Web Opener',
+    description:
+      'A macOS default-browser interceptor. When Wopener is the default browser, every link click opens a Liquid Glass picker so you choose which installed browser, or which Chromium profile, opens it.',
+    url: SITE,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: `${MIN_MACOS} or later`,
+    image: `${SITE}/picker.jpg`,
+    screenshot: `${SITE}/picker.jpg`,
+    license: `https://www.apache.org/licenses/LICENSE-2.0`,
+    isAccessibleForFree: true,
+    codeRepository: REPO_URL,
+    downloadUrl: `${SITE}/download`,
+    installUrl: MAC_APP_STORE_URL,
+    sameAs: [REPO_URL, MAC_APP_STORE_URL],
+    featureList: [
+      'Browser picker on every link click',
+      'Keyboard shortcuts 1 to 9 to open a browser',
+      'One tile per Chrome, Brave, Edge, Vivaldi and Opera profile',
+      'Save links for later',
+      'Custom browser order and per-browser toggles',
+      'Copy a link without opening it',
+      'No routing rules: it never picks a browser for you',
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${SITE}/#website`,
+    name: 'Wopener',
+    url: SITE,
+    about: { '@id': `${SITE}/#app` },
+  },
+];
+
 /*
   Alcove-style home: a big centered hero with a marked word, a picker screenshot,
   a flat icon feature grid (icon + bold heading, no cards), and a single centred
@@ -55,7 +96,10 @@ const features = [
 ];
 ---
 
-<Layout>
+<Layout
+  description="Wopener is an open-source macOS app that asks which browser should open each link. Set it as your default browser and pick Chrome, Safari, Firefox, Arc or a specific Chrome profile with one keystroke."
+  jsonLd={homeJsonLd}
+>
   <Intro />
   <Header currentPath="/" />
 

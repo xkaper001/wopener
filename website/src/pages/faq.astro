@@ -40,7 +40,19 @@ const faqs = [
 ];
 ---
 
-<Layout title="FAQ">
+<Layout
+  title="FAQ"
+  description="Answers about Wopener: how to set it as your macOS default browser, Chrome profile support, saving links, App Store vs direct download, system requirements and licensing."
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  }}
+>
   <Header currentPath="/faq" />
 
   <main class="flex flex-1 flex-col items-center px-5">
