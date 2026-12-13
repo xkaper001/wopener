@@ -86,6 +86,25 @@ release with auto-generated notes. The version comes from the tag (`v1.2.0` →
 
 Re-run manually from the Actions tab via **Run workflow** (provide the tag).
 
+### Pre-release smoke test (no test target — do this before tagging)
+
+Build the **Wopener** scheme (not Wopener-MAS) in Release, install to
+`/Applications`, set it as default browser, then check:
+
+- [ ] Clicking a link shows the picker; `1`–`9`, `←`/`→`, `↩`, `Esc` work.
+- [ ] `C` / `⌘C` copies the link and closes; clicking the chip copies and stays.
+- [ ] Save key stashes the link; it appears in **Saved** and reopens the picker.
+- [ ] Double-clicking an `.html` file shows the picker and opens in the choice.
+- [ ] Chromium profile tiles appear and open in the right profile.
+- [ ] Chrome: without Full Disk Access the alert + Browsers banner appear and
+      Wopener is already listed in Full Disk Access; after enabling + relaunch,
+      Chrome profile tiles appear.
+- [ ] Browsers tab renders (with and without the banner); drag-reorder + toggles.
+- [ ] Appearance tab: preview updates live, presets, Reset to Defaults, Try on Screen.
+- [ ] Link-triggered cold launch does **not** show the main window.
+- [ ] Repeat the picker checks on each supported macOS (26 and 27), including the
+      macOS 27 Liquid Glass transparency slider at default and maximum.
+
 ### Verifying locally
 
 ```sh

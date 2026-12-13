@@ -17,11 +17,15 @@ lives in `Wopener/`.
 | `ProfileBadgeView.swift` | Circular profile badge (account photo or monogram). |
 | `PickerPosition.swift` | Nine screen anchors plus Near pointer placement. |
 | `PickerPlacement.swift` | Pure placement geometry: first-browser pointer anchoring and visible-screen clamping. |
+| `PickerAppearance.swift` | Appearance options, `Appearance.Key` UserDefaults keys + defaults, presets, hex colours. |
+| `AppearancePane.swift` | Appearance tab: live preview (real `PickerOverlay` on a scaled canvas), presets, every visual control. |
+| `FullDiskAccess.swift` | Full Disk Access check, self-registration in the Settings list, and the Settings deep link. |
+| `PrivacyPrompt.swift` | One-time launch alert when macOS blocks a browser's profile data (Chrome). |
 | `SavedLink.swift` | `SavedLink` model + `SavedLinksStore` (JSON in `UserDefaults`). |
 | `PickerWindowController.swift` | Borderless overlay panel; snapshots screen-local pointer, usable screen bounds, and running browser apps before activation. |
 | `BrowserPickerView.swift` | Picker UI with scalable icons, horizontally scrollable destinations, URL inspection, running-app indicators, and hover/keyboard selection. |
 | `MainWindowView.swift` | Sidebar-navigated main window. |
-| `SavedLinksPane.swift` · `BrowsersPane.swift` · `GeneralPane.swift` · `AboutPane.swift` | The four main-window tabs. |
+| `SavedLinksPane.swift` · `BrowsersPane.swift` · `AppearancePane.swift` · `GeneralPane.swift` · `AboutPane.swift` | The five main-window tabs. |
 
 The picker UI is **glass-first** — `GlassEffectContainer` + `.glassEffect`. Only
 `http`/`https` are intercepted (`CFBundleURLTypes` in `Info.plist`).

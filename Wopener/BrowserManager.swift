@@ -111,9 +111,10 @@ final class BrowserManager {
             do { try process.run(); return } catch { /* fall through */ }
         }
 
-        // Sandboxed (a child Process would inherit the sandbox) or the spawn failed:
-        // ask LaunchServices for a fresh instance carrying the args. Chromium's
-        // process singleton hands them to the running instance and exits.
+        // The spawn failed: ask LaunchServices for a fresh instance carrying the args;
+        // Chromium's process singleton hands them to the running instance and exits.
+        // (Never reached in the sandboxed App Store build: it has no profiles, and
+        // OpenConfiguration.arguments is ignored for sandboxed callers anyway.)
         let config = NSWorkspace.OpenConfiguration()
         config.arguments = args
         config.createsNewApplicationInstance = true
