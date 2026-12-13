@@ -15,10 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Vivaldi Snapshot, Chrome for Testing, Whale, Yandex…) plus automatic detection of
   unknown Chromium forks.
 
+- **Appearance** settings pane with a live preview (over your wallpaper or light,
+  dark and vivid test backdrops), one-click presets (Crystal, Frost, Aurora, Sunset,
+  Compact, Bold) and a "Try on Screen" demo. Customise glass (Clear, Frosted,
+  Tinted + colour/strength), backdrop dim, corner radius, icon size, spacing,
+  selection style (Fill, Ring, Lift), motion, picker location and which elements show.
+
 ### Changed
-- Picker redesigned to Apple's Liquid Glass guidance: `.regular` glass instead of
-  `.clear`, no glass-on-glass, concentric corners, a sliding selection highlight, and
-  the browser name moved onto the glass for legibility.
+- Picker redesigned: clear Liquid Glass by default with a much lighter backdrop dim
+  (4 %, adjustable down to off), no glass-on-glass, concentric corners, a sliding
+  selection highlight, and the browser name moved onto the glass.
+- Picker look and layout options moved from General to the new Appearance pane.
 - Browser profiles are re-scanned each time the picker opens, so new profiles show
   up without restarting Wopener.
 

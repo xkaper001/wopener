@@ -2,37 +2,32 @@
 //  BrowserPickerView.swift
 //  Wopener
 //
-//  The picker follows Apple's Liquid Glass guidance (HIG ▸ Materials, WWDC25
-//  "Meet Liquid Glass" / "Build a SwiftUI app with the new design"):
-//  • `.regular` glass for floating controls. `.clear` is reserved for controls over
-//    rich media and loses legibility over arbitrary windows, so it isn't used here.
-//  • Glass lives on the navigation layer only — no glass stacked on glass. The
-//    selection highlight is a vibrant fill inside the card, not another glass layer.
-//  • No custom shadows, white strokes or opaque fills on top of glass; the material
-//    supplies its own edge lighting, shadow and light/dark adaptation.
-//  • Concentric corners: tile radius = card radius − card padding.
-//  • All text sits on glass (never on the dimmed backdrop), using hierarchical
-//    styles (`.primary` / `.secondary`) so it picks up glass vibrancy.
-//  • `.interactive()` only on the elements that respond to clicks.
+//  The glass picker. Every visual choice (material, tint, backdrop dim, corner radius,
+//  icon size, spacing, selection style, motion, which elements show) comes from the
+//  Appearance settings (`PickerAppearance.swift`). The same view renders the live
+//  preview in the Appearance pane (`isPreview: true`), so what you see there is
+//  exactly what pops up on a link click.
+//
+//  Liquid Glass notes:
+//  • Default material is `.clear` glass with an almost-invisible scrim; `.regular`
+//    ("Frosted") and a tinted clear variant are one click away.
+//  • No glass stacked on glass — the selection highlight is a plain fill/ring.
+//  • Corners stay concentric: tile radius = card radius − card padding.
 //
 
 import AppKit
 import SwiftUI
 
 /// Full-screen overlay: a dimmed backdrop, a detached URL chip, and the glass
-/// picker card. Hosted inside the borderless PickerPanel.
+/// picker card. Hosted inside the borderless PickerPanel, or inside the Appearance
+/// pane's preview frame.
 struct PickerOverlay: View {
     let url: URL
     let browsers: [Browser]
+    var isPreview: Bool = false
     let onPick: (Browser) -> Void
     let onSave: () -> Void
     let onCancel: () -> Void
-
-    // Geometry — kept concentric.
-    private let cardRadius: CGFloat = 28
-    private let cardPadding: CGFloat = 12
-    private var tileRadius: CGFloat { cardRadius - cardPadding }
-    private let iconSize: CGFloat = 56
 
     @State private var appeared = false
     @State private var selected = 0
@@ -43,57 +38,94 @@ struct PickerOverlay: View {
     @State private var saved = false
     @Namespace private var selectionNS
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("showNumberHints") private var showNumberHints = true
-    @AppStorage("urlChipBelow") private var urlChipBelow = false
-    @AppStorage("pickerPosition") private var pickerPositionRaw = PickerPosition.center.rawValue
-    @AppStorage("saveForLaterKey") private var saveForLaterKey = "`"
-    @AppStorage("showSaveTile") private var showSaveTile = true
     @FocusState private var focused: Bool
 
-    private var pickerPosition: PickerPosition {
-        PickerPosition(rawValue: pickerPositionRaw) ?? .center
+    // Behaviour / layout
+    @AppStorage(Appearance.Key.showNumberHints) private var showNumberHints = true
+    @AppStorage(Appearance.Key.urlChipBelow) private var urlChipBelow = false
+    @AppStorage(Appearance.Key.pickerPosition) private var pickerPositionRaw = PickerPosition.center.rawValue
+    @AppStorage("saveForLaterKey") private var saveForLaterKey = "`"
+    @AppStorage(Appearance.Key.showSaveTile) private var showSaveTile = true
+    @AppStorage(Appearance.Key.showURLChip) private var showURLChip = true
+    @AppStorage(Appearance.Key.showNameLabel) private var showNameLabel = true
+
+    // Look
+    @AppStorage(Appearance.Key.material) private var materialRaw = Appearance.material
+    @AppStorage(Appearance.Key.tintHex) private var tintHex = Appearance.tintHex
+    @AppStorage(Appearance.Key.tintStrength) private var tintStrength = Appearance.tintStrength
+    @AppStorage(Appearance.Key.backdropDim) private var backdropDim = Appearance.backdropDim
+    @AppStorage(Appearance.Key.cornerRadius) private var cornerRadius = Appearance.cornerRadius
+    @AppStorage(Appearance.Key.iconSize) private var iconSizeValue = Appearance.iconSize
+    @AppStorage(Appearance.Key.tileSpacing) private var tileSpacing = Appearance.tileSpacing
+    @AppStorage(Appearance.Key.selectionStyle) private var selectionRaw = Appearance.selectionStyle
+    @AppStorage(Appearance.Key.motion) private var motionRaw = Appearance.motion
+
+    // MARK: Derived appearance
+
+    private var pickerPosition: PickerPosition { PickerPosition(rawValue: pickerPositionRaw) ?? .center }
+    private var material: PickerMaterial { PickerMaterial(rawValue: materialRaw) ?? .clear }
+    private var selectionStyle: PickerSelectionStyle { PickerSelectionStyle(rawValue: selectionRaw) ?? .fill }
+    private var motion: PickerMotion { reduceMotion ? .none : (PickerMotion(rawValue: motionRaw) ?? .bouncy) }
+    private var tint: Color { Color(hex: tintHex) }
+
+    private var cardRadius: CGFloat { CGFloat(cornerRadius) }
+    private var iconSize: CGFloat { CGFloat(iconSizeValue) }
+    /// Padding scales gently with the icon so small and large pickers both breathe.
+    private var cardPadding: CGFloat { max(8, min(16, iconSize * 0.2)) }
+    private var tilePadding: CGFloat { max(4, iconSize * 0.1) }
+    private var tileRadius: CGFloat { max(6, cardRadius - cardPadding) }
+
+    private var glass: Glass {
+        switch material {
+        case .clear:   return .clear
+        case .frosted: return .regular
+        case .tinted:  return .clear.tint(tint.opacity(tintStrength))
+        }
     }
 
-    private var selectionAnimation: Animation? {
-        reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.82)
-    }
+    /// Clear glass lets the wallpaper through, so text uses full-strength primary and
+    /// a soft shadow; frosted glass handles legibility itself.
+    private var labelStyle: HierarchicalShapeStyle { material == .frosted ? .secondary : .primary }
+    private var textShadow: Color { material == .frosted ? .clear : .black.opacity(0.25) }
+
+    // MARK: Body
 
     var body: some View {
         ZStack {
-            // Light scrim — focuses attention without muddying the glass. Click cancels.
+            // Scrim — barely there by default (4 %); adjustable in Appearance.
+            // Click cancels.
             Color.black
-                .opacity(appeared ? 0.18 : 0)
+                .opacity(appeared ? backdropDim : 0)
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
-                .onTapGesture { onCancel() }
+                .onTapGesture { if !isPreview { onCancel() } }
 
             VStack(spacing: 10) {
                 if urlChipBelow {
                     cardCluster
-                    urlChip
+                    if showURLChip { urlChip }
                 } else {
-                    urlChip
+                    if showURLChip { urlChip }
                     cardCluster
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: pickerPosition.alignment)
             .padding(pickerPosition == .center ? 0 : 48)
-            .scaleEffect(appeared || reduceMotion ? 1 : 0.94)
+            .scaleEffect(appeared || motion == .none ? 1 : 0.92)
             .opacity(appeared ? 1 : 0)
         }
-        .focusable()
+        .focusable(!isPreview)
         .focused($focused)
         .focusEffectDisabled()
         .onAppear {
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { appeared = true }
-            focused = true
+            withAnimation(motion.entry) { appeared = true }
+            if !isPreview { focused = true }
         }
-        .onKeyPress(action: handleKey)
+        .onKeyPress(action: { press in isPreview ? .ignored : handleKey(press) })
     }
 
     // MARK: Detached URL chip
 
-    /// Its own glass container so it never melts into the card when they sit close.
     private var urlChip: some View {
         GlassEffectContainer(spacing: 12) {
             Button {
@@ -112,12 +144,13 @@ struct PickerOverlay: View {
                         .frame(maxWidth: cardWidth > 0 ? cardWidth - 40 : 280)
                         .fixedSize(horizontal: true, vertical: false)
                 }
+                .shadow(color: textShadow, radius: 2, y: 0.5)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
                 .contentShape(.capsule)
             }
             .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .glassEffect(glass.interactive(!isPreview), in: .capsule)
         }
         .fixedSize()
         .scaleEffect(chipBounce ? 0.92 : 1)
@@ -143,7 +176,7 @@ struct PickerOverlay: View {
 
     private var card: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 4) {
+            HStack(spacing: CGFloat(tileSpacing)) {
                 if showSaveTile {
                     saveTile
                     Divider()
@@ -153,7 +186,7 @@ struct PickerOverlay: View {
                 if browsers.isEmpty {
                     Text("No browsers found")
                         .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(labelStyle)
                         .padding(.vertical, 6)
                         .padding(.horizontal, 8)
                 } else {
@@ -162,38 +195,37 @@ struct PickerOverlay: View {
                     }
                 }
             }
-            nameLabel
+            if showNameLabel { nameLabel }
         }
         .padding(cardPadding)
-        .glassEffect(.regular, in: .rect(cornerRadius: cardRadius))
-        .animation(selectionAnimation, value: selected)
+        .glassEffect(glass, in: .rect(cornerRadius: cardRadius))
+        .animation(motion.selection, value: selected)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = $0 }
     }
 
-    /// Name of the selected browser, on the glass so it stays legible. Fixed height so
-    /// the card never jumps as the selection changes.
     private var nameLabel: some View {
         Text(browsers.indices.contains(selected) ? browsers[selected].name : " ")
             .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(labelStyle)
+            .shadow(color: textShadow, radius: 2, y: 0.5)
             .lineLimit(1)
             .truncationMode(.middle)
             .frame(height: 16)
             .contentTransition(.opacity)
     }
 
-    /// Leading "Save for later" tile. On save the bookmark morphs into a checkmark
-    /// (SF Symbol replace transition), then the picker dismisses (see `triggerSave`).
+    /// Leading "Save for later" tile. On save the bookmark morphs into a checkmark,
+    /// then the picker dismisses (see `triggerSave`).
     private var saveTile: some View {
         Button {
             triggerSave()
         } label: {
             VStack(spacing: 4) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: tileRadius - 4, style: .continuous)
-                        .fill(Color.primary.opacity(0.07))
+                    RoundedRectangle(cornerRadius: max(4, tileRadius - tilePadding), style: .continuous)
+                        .fill(Color.white.opacity(material == .frosted ? 0.08 : 0.16))
                     Image(systemName: saved ? "checkmark" : "bookmark.fill")
-                        .font(.system(size: 22, weight: saved ? .bold : .medium))
+                        .font(.system(size: iconSize * 0.4, weight: saved ? .bold : .medium))
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(saved ? Color.green : Color.primary)
                         .contentTransition(.symbolEffect(.replace))
@@ -201,7 +233,7 @@ struct PickerOverlay: View {
                 .frame(width: iconSize, height: iconSize)
                 if showNumberHints { hint(saveForLaterKey == " " ? "␣" : saveForLaterKey) }
             }
-            .padding(6)
+            .padding(tilePadding)
             .contentShape(.rect(cornerRadius: tileRadius))
         }
         .buttonStyle(TilePressStyle())
@@ -209,7 +241,9 @@ struct PickerOverlay: View {
     }
 
     private func tile(_ browser: Browser, index: Int) -> some View {
-        Button {
+        let isSelected = selected == index
+        let lifted = selectionStyle == .lift && isSelected
+        return Button {
             onPick(browser)
         } label: {
             VStack(spacing: 4) {
@@ -219,23 +253,19 @@ struct PickerOverlay: View {
                     .frame(width: iconSize, height: iconSize)
                     .overlay(alignment: .bottomTrailing) {
                         if let profile = browser.profile {
-                            ProfileBadge(profile: profile, size: 20)
+                            ProfileBadge(profile: profile, size: max(14, iconSize * 0.36))
                                 .offset(x: 3, y: 3)
                         }
                     }
+                    .scaleEffect(lifted ? 1.14 : 1)
+                    .shadow(color: .black.opacity(lifted ? 0.3 : 0), radius: 6, y: 4)
                 if showNumberHints {
                     hint(index < 9 ? "\(index + 1)" : " ")
                 }
             }
-            .padding(6)
+            .padding(tilePadding)
             .background {
-                // One highlight that slides between tiles (matched geometry), drawn as
-                // a vibrant fill on the card's glass — not a second glass layer.
-                if selected == index {
-                    RoundedRectangle(cornerRadius: tileRadius, style: .continuous)
-                        .fill(.quaternary)
-                        .matchedGeometryEffect(id: "selection", in: selectionNS)
-                }
+                if isSelected { selectionMark }
             }
             .contentShape(.rect(cornerRadius: tileRadius))
         }
@@ -246,11 +276,37 @@ struct PickerOverlay: View {
         .help(browser.name)
     }
 
+    /// The highlight behind the selected tile; it slides between tiles via matched
+    /// geometry. A plain fill or ring on the card's glass — never a second glass layer.
+    @ViewBuilder
+    private var selectionMark: some View {
+        switch selectionStyle {
+        case .fill:
+            RoundedRectangle(cornerRadius: tileRadius, style: .continuous)
+                .fill(selectionFill)
+                .matchedGeometryEffect(id: "selection", in: selectionNS)
+        case .ring:
+            RoundedRectangle(cornerRadius: tileRadius, style: .continuous)
+                .strokeBorder(material == .tinted ? tint : Color.white.opacity(0.75), lineWidth: 1.5)
+                .matchedGeometryEffect(id: "selection", in: selectionNS)
+        case .lift:
+            EmptyView()
+        }
+    }
+
+    private var selectionFill: Color {
+        switch material {
+        case .tinted:  return tint.opacity(0.28)
+        case .frosted: return Color.white.opacity(0.14)
+        case .clear:   return Color.white.opacity(0.2)
+        }
+    }
+
     private func hint(_ label: String) -> some View {
         Text(label)
             .font(.system(size: 10, weight: .semibold, design: .rounded))
             .monospacedDigit()
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(material == .frosted ? HierarchicalShapeStyle.tertiary : .secondary)
             .frame(height: 12)
     }
 
@@ -259,10 +315,12 @@ struct PickerOverlay: View {
     /// Copy the link. From the keyboard (`C` / `⌘C`) the picker closes right after the
     /// "Copied" confirmation; clicking the chip keeps it open so you can still pick.
     private func copyURL(thenDismiss: Bool = false) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+        if !isPreview {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(url.absoluteString, forType: .string)
+        }
 
-        if !reduceMotion {
+        if motion != .none {
             withAnimation(.spring(response: 0.18, dampingFraction: 0.45)) { chipBounce = true }
             withAnimation(.spring(response: 0.32, dampingFraction: 0.5).delay(0.1)) { chipBounce = false }
         }
@@ -277,17 +335,17 @@ struct PickerOverlay: View {
     }
 
     /// Morph the bookmark into a checkmark, then hand off (caller dismisses) once the
-    /// confirmation has been seen.
+    /// confirmation has been seen. In the preview it just resets.
     private func triggerSave() {
         guard !saved else { return }
-        if reduceMotion {
-            saved = true
-        } else {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { saved = true }
-        }
+        withAnimation(motion.entry) { saved = true }
         Task {
-            try? await Task.sleep(for: .seconds(reduceMotion ? 0.2 : 0.6))
-            onSave()
+            try? await Task.sleep(for: .seconds(motion == .none ? 0.2 : 0.6))
+            if isPreview {
+                withAnimation(.snappy) { saved = false }
+            } else {
+                onSave()
+            }
         }
     }
 

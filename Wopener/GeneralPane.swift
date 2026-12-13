@@ -2,18 +2,15 @@
 //  GeneralPane.swift
 //  Wopener
 //
-//  App configuration — picker behaviour and appearance.
+//  App configuration — system integration and picker keys. Visual options live
+//  in AppearancePane.
 //
 
 import AppKit
 import SwiftUI
 
 struct GeneralPane: View {
-    @AppStorage("showNumberHints") private var showNumberHints = true
-    @AppStorage("urlChipBelow") private var urlChipBelow = false
-    @AppStorage("pickerPosition") private var pickerPositionRaw = PickerPosition.center.rawValue
     @AppStorage("saveForLaterKey") private var saveForLaterKey = "`"
-    @AppStorage("showSaveTile") private var showSaveTile = true
     @AppStorage("showMenuBarIcon") private var showMenuBarIcon = true
 
     @State private var listening = false
@@ -67,74 +64,6 @@ struct GeneralPane: View {
                 .foregroundStyle(.secondary)
 
             VStack(alignment: .leading, spacing: 6) {
-                Toggle(isOn: $showNumberHints) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Show number hints")
-                            .font(.system(size: 13, weight: .medium))
-                        Text("Number-key shortcuts (1–9) always work regardless.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .toggleStyle(.switch)
-                .controlSize(.small)
-
-                Divider()
-                    .padding(.vertical, 4)
-
-                Toggle(isOn: $showSaveTile) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Show Save tile")
-                            .font(.system(size: 13, weight: .medium))
-                        Text("The save-for-later tile at the front of the picker. The save key still works when hidden.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .toggleStyle(.switch)
-                .controlSize(.small)
-
-                Divider()
-                    .padding(.vertical, 4)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("URL position")
-                        .font(.system(size: 13, weight: .medium))
-                    Picker("URL position", selection: $urlChipBelow) {
-                        Text("Above picker").tag(false)
-                        Text("Below picker").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .controlSize(.small)
-                    Text("Where the link chip sits relative to the browser tiles.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-
-                Divider()
-                    .padding(.vertical, 4)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Picker location")
-                        .font(.system(size: 13, weight: .medium))
-                    Picker("Picker location", selection: $pickerPositionRaw) {
-                        ForEach(PickerPosition.allCases) { pos in
-                            Text(pos.label).tag(pos.rawValue)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .controlSize(.small)
-                    .fixedSize()
-                    Text("Where the picker appears on the screen under the cursor.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-
-                Divider()
-                    .padding(.vertical, 4)
-
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Save key")
                         .font(.system(size: 13, weight: .medium))
@@ -158,6 +87,14 @@ struct GeneralPane: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
+
+                Divider()
+                    .padding(.vertical, 4)
+
+                Label("Look, size, location and which elements show now live in Appearance.",
+                      systemImage: "paintpalette")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)

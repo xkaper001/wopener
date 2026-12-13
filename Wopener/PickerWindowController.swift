@@ -33,7 +33,13 @@ final class PickerWindowController {
         present(for: url, keepQueue: false)
     }
 
-    private func present(for url: URL, keepQueue: Bool) {
+    /// Show the real full-screen picker with a sample link, from the Appearance pane.
+    /// Picking or saving does nothing except close it.
+    func presentDemo() {
+        present(for: URL(string: "https://wopener.com/preview")!, keepQueue: false, demo: true)
+    }
+
+    private func present(for url: URL, keepQueue: Bool, demo: Bool = false) {
         if !keepQueue { pending = [] }
         dismiss()
 
@@ -59,11 +65,11 @@ final class PickerWindowController {
             url: url,
             browsers: BrowserManager.shared.enabledBrowsers,
             onPick: { [weak self] browser in
-                BrowserManager.shared.open(url, in: browser)
+                if !demo { BrowserManager.shared.open(url, in: browser) }
                 self?.advance()
             },
             onSave: { [weak self] in
-                SavedLinksStore.shared.add(url)
+                if !demo { SavedLinksStore.shared.add(url) }
                 self?.advance()
             },
             onCancel: { [weak self] in

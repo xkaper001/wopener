@@ -9,6 +9,7 @@ import SwiftUI
 enum SettingsCategory: String, CaseIterable, Identifiable {
     case saved
     case browsers
+    case appearance
     case general
     case about
 
@@ -18,6 +19,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         switch self {
         case .saved:    return "Saved"
         case .browsers: return "Browsers"
+        case .appearance: return "Appearance"
         case .general:  return "General"
         case .about:    return "About"
         }
@@ -27,6 +29,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         switch self {
         case .saved:    return "bookmark"
         case .browsers: return "globe"
+        case .appearance: return "paintpalette"
         case .general:  return "gearshape"
         case .about:    return "info.circle"
         }
@@ -48,6 +51,7 @@ struct MainWindowView: View {
                 switch selection {
                 case .saved:    SavedLinksPane()
                 case .browsers: BrowsersPane()
+                case .appearance: AppearancePane()
                 case .general:  GeneralPane()
                 case .about:    AboutPane()
                 }
@@ -55,7 +59,7 @@ struct MainWindowView: View {
             .navigationTitle(selection.title)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(minWidth: 640, minHeight: 540)
+        .frame(minWidth: 680, minHeight: 620)
     }
 }
 

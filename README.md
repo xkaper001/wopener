@@ -44,8 +44,9 @@ you.
   link in the **Saved** tab instead of opening it. Reopen the picker for it anytime.
 - **Reorderable & toggleable browsers** — drag to set the number-key order; switch any
   browser off to hide it from the picker.
-- **Configurable picker** — choose where it anchors on screen (9 positions), where the
-  URL chip sits, whether number hints show, and which key saves.
+- **Make it yours** — the Appearance pane has a live preview, presets, and controls for
+  glass (Clear, Frosted, Tinted), backdrop dim, corner radius, icon size, spacing,
+  highlight style, motion, location (9 positions) and which elements show.
 - **Copy the link** — press `C` (or `⌘C`), or tap the detached URL chip, to copy without opening anything.
 - **Local HTML files too** — double-click an `.html` file (or use Open With ▸ Wopener) and
   the picker asks which browser should open it.

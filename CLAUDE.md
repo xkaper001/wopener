@@ -49,13 +49,18 @@ picker so you choose which real browser opens it.
   entry, hover/keyboard selection. Keys: `1`–`9` open that browser, `←`/`→` move
   selection, `↩` opens selected, `C`/`⌘C` copies + closes, `Esc` cancels, save key (default `` ` ``) stashes the
   link (`.onKeyPress`). **All picker UI here.**
-- `MainWindowView.swift` — `NavigationSplitView` sidebar with four panes
-  (`SettingsCategory`): Saved, Browsers, General, About.
+- `PickerAppearance.swift` — appearance option enums (`PickerMaterial`,
+  `PickerSelectionStyle`, `PickerMotion`), `Appearance.Key` UserDefaults keys and
+  defaults, `AppearancePreset`s, and `Color(hex:)`/`hexString`.
+- `AppearancePane.swift` — live preview (renders `PickerOverlay(isPreview: true)` on a
+  scaled 960×600 canvas over the wallpaper or a test backdrop), presets, and every
+  visual control; "Try on Screen" → `PickerWindowController.presentDemo()`.
+- `MainWindowView.swift` — `NavigationSplitView` sidebar with five panes
+  (`SettingsCategory`): Saved, Browsers, Appearance, General, About.
 - `SavedLinksPane.swift` — grid of glass cards for saved links; click reopens the picker.
 - `BrowsersPane.swift` — default-browser status + Set-as-Default; drag-reorder and
   per-browser enable toggles for the discovered browser list.
-- `GeneralPane.swift` — picker preferences: number hints, URL chip position, picker
-  location, and rebindable save key.
+- `GeneralPane.swift` — open at login, menu-bar icon, rebindable save key.
 - `AboutPane.swift` — app info, version, and the GitHub repo link.
 - `Info.plist` (in `Wopener/`) — `CFBundleURLTypes` http+https, rank Owner. Kept out
   of Copy Bundle Resources via a `PBXFileSystemSynchronizedBuildFileExceptionSet`
@@ -77,7 +82,9 @@ link — the picker appears.
   `Wopener/`** and they auto-compile — no `.pbxproj` edits. (Non-source files added to
   `Wopener/`, like `Info.plist`, need a `membershipExceptions` entry on the synced
   group or they land in Copy Bundle Resources.)
-- Picker design is **glass-first** (`.glassEffect`, `GlassEffectContainer`). For any
+- Picker design is **glass-first** (`.glassEffect`, `GlassEffectContainer`). Every
+  visual value is read from `Appearance.Key` via `@AppStorage`; add new knobs there
+  (key + default + reset list) so the picker and the preview stay in sync. For any
   SwiftUI / Liquid Glass API question, use **context7** (`/avdlee/swiftui-agent-skill`),
   not the local liquid-glass skill.
 - **Always show the picker** — no routing memory, no per-domain rules. Don't add rule
