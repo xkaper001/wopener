@@ -38,7 +38,8 @@ picker so you choose which real browser opens it.
   Google Chrome's data folder is TCC-protected on recent macOS: reads fail with
   EPERM until Wopener has Full Disk Access (`ProfileStore.blockedByPrivacy` drives
   the Browsers-pane banner and `PrivacyPrompt`, a one-time launch alert). There is no
-  API to request FDA; TCC grants are per signing identity, so Debug (Apple
+  API to request FDA; `FullDiskAccess.register()` attempts FDA-protected reads so
+  macOS lists Wopener (toggle off) in the pane. TCC grants are per signing identity, so Debug (Apple
   Development) and release (Developer ID) builds each need their own grant.
 - `ProfileBadgeView.swift` — `ProfileBadge`: circular badge showing the account photo or
   a monogram, overlaid on a browser's icon.

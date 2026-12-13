@@ -44,7 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Google Chrome's data folder is protected by macOS privacy controls; Wopener now
   detects this and the Browsers tab shows a Full Disk Access prompt (with shortcuts
   to System Settings and Finder) and rescans automatically when you return. A
-  one-time alert at launch explains it too (with "Don't ask again").
+  one-time alert at launch explains it too (with "Don't ask again"). Wopener now
+  registers itself in the Full Disk Access list, so you only switch its toggle on
+  instead of adding it with +.
 - Browsers pane could go completely blank (when the Full Disk Access banner or
   the old Profile detection section appeared). The pane is now one scroll view with
   a fixed-height browser list, and the report is a fixed-size popover.
