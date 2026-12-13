@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Compact, Bold) and a "Try on Screen" demo. Customise glass (Clear, Frosted,
   Tinted + colour/strength), backdrop dim, corner radius, icon size, spacing,
   selection style (Fill, Ring, Lift), motion, picker location and which elements show.
+- Edge padding and tile padding controls (tighten the space between the icons and
+  the glass edge, not just between icons), and a configurable border (on/off, colour,
+  width, opacity) that defaults to a white rim instead of the dark-looking glass edge.
 
 ### Changed
 - Picker redesigned: clear Liquid Glass by default with a much lighter backdrop dim

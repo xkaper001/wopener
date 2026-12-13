@@ -19,6 +19,12 @@ struct AppearancePane: View {
     @AppStorage(Appearance.Key.cornerRadius) private var cornerRadius = Appearance.cornerRadius
     @AppStorage(Appearance.Key.iconSize) private var iconSize = Appearance.iconSize
     @AppStorage(Appearance.Key.tileSpacing) private var tileSpacing = Appearance.tileSpacing
+    @AppStorage(Appearance.Key.cardPadding) private var cardPadding = Appearance.cardPadding
+    @AppStorage(Appearance.Key.tilePadding) private var tilePadding = Appearance.tilePadding
+    @AppStorage(Appearance.Key.showBorder) private var showBorder = Appearance.showBorder
+    @AppStorage(Appearance.Key.borderHex) private var borderHex = Appearance.borderHex
+    @AppStorage(Appearance.Key.borderWidth) private var borderWidth = Appearance.borderWidth
+    @AppStorage(Appearance.Key.borderOpacity) private var borderOpacity = Appearance.borderOpacity
     @AppStorage(Appearance.Key.selectionStyle) private var selectionRaw = Appearance.selectionStyle
     @AppStorage(Appearance.Key.motion) private var motionRaw = Appearance.motion
     // Layout & elements
@@ -46,6 +52,7 @@ struct AppearancePane: View {
                     presetsSection
                     materialSection
                     shapeSection
+                    borderSection
                     behaviourSection
                     layoutSection
                     HStack {
@@ -321,9 +328,59 @@ struct AppearancePane: View {
                       display: "\(Int(cornerRadius)) pt")
             sliderRow("Icon size", value: $iconSize, in: 36...88, step: 2,
                       display: "\(Int(iconSize)) pt")
-            sliderRow("Spacing", value: $tileSpacing, in: 0...16, step: 1,
+            sliderRow("Icon gap", value: $tileSpacing, in: 0...16, step: 1,
                       display: "\(Int(tileSpacing)) pt")
+            sliderRow("Edge padding", value: $cardPadding, in: 2...24, step: 1,
+                      display: "\(Int(cardPadding)) pt")
+            sliderRow("Tile padding", value: $tilePadding, in: 0...12, step: 1,
+                      display: "\(Int(tilePadding)) pt")
+            caption("Icon gap is the space between icons. Edge padding is the space between the icons and the edge of the glass. Tile padding is the space around each icon, which also sets the size of the highlight.")
         }
+    }
+
+    // MARK: Border
+
+    private static let borderSwatches = ["#FFFFFF", "#E5E5EA", "#000000", "#7A5CFF", "#0A84FF", "#FF7A45"]
+
+    private var borderSection: some View {
+        section("Border") {
+            toggleRow("Show border", isOn: $showBorder)
+            if showBorder {
+                Divider().padding(.vertical, 4)
+                HStack(spacing: 8) {
+                    Text("Colour")
+                        .font(.system(size: 13, weight: .medium))
+                        .frame(width: 110, alignment: .leading)
+                    ForEach(Self.borderSwatches, id: \.self) { hex in
+                        Button {
+                            borderHex = hex
+                        } label: {
+                            Circle()
+                                .fill(Color(hex: hex))
+                                .frame(width: 18, height: 18)
+                                .overlay {
+                                    Circle().strokeBorder(Color.accentColor,
+                                                          lineWidth: borderHex.caseInsensitiveCompare(hex) == .orderedSame ? 2 : 0)
+                                }
+                                .overlay { Circle().strokeBorder(.separator, lineWidth: 0.5) }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    ColorPicker("Custom border colour", selection: borderColorBinding, supportsOpacity: false)
+                        .labelsHidden()
+                    Spacer()
+                }
+                sliderRow("Width", value: $borderWidth, in: 0.5...4, step: 0.5,
+                          display: String(format: "%.1f pt", borderWidth))
+                sliderRow("Opacity", value: $borderOpacity, in: 0.1...1, step: 0.05,
+                          display: "\(Int((borderOpacity * 100).rounded()))%")
+            }
+            caption("A rim drawn on the edge of the card and the link chip. White reads as a crisp glass edge on any background.")
+        }
+    }
+
+    private var borderColorBinding: Binding<Color> {
+        Binding(get: { Color(hex: borderHex) }, set: { borderHex = $0.hexString })
     }
 
     // MARK: Selection & motion

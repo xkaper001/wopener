@@ -57,6 +57,12 @@ struct PickerOverlay: View {
     @AppStorage(Appearance.Key.cornerRadius) private var cornerRadius = Appearance.cornerRadius
     @AppStorage(Appearance.Key.iconSize) private var iconSizeValue = Appearance.iconSize
     @AppStorage(Appearance.Key.tileSpacing) private var tileSpacing = Appearance.tileSpacing
+    @AppStorage(Appearance.Key.cardPadding) private var cardPaddingValue = Appearance.cardPadding
+    @AppStorage(Appearance.Key.tilePadding) private var tilePaddingValue = Appearance.tilePadding
+    @AppStorage(Appearance.Key.showBorder) private var showBorder = Appearance.showBorder
+    @AppStorage(Appearance.Key.borderHex) private var borderHex = Appearance.borderHex
+    @AppStorage(Appearance.Key.borderWidth) private var borderWidth = Appearance.borderWidth
+    @AppStorage(Appearance.Key.borderOpacity) private var borderOpacity = Appearance.borderOpacity
     @AppStorage(Appearance.Key.selectionStyle) private var selectionRaw = Appearance.selectionStyle
     @AppStorage(Appearance.Key.motion) private var motionRaw = Appearance.motion
 
@@ -70,10 +76,20 @@ struct PickerOverlay: View {
 
     private var cardRadius: CGFloat { CGFloat(cornerRadius) }
     private var iconSize: CGFloat { CGFloat(iconSizeValue) }
-    /// Padding scales gently with the icon so small and large pickers both breathe.
-    private var cardPadding: CGFloat { max(8, min(16, iconSize * 0.2)) }
-    private var tilePadding: CGFloat { max(4, iconSize * 0.1) }
+    /// Space between the glass edge and the tiles.
+    private var cardPadding: CGFloat { CGFloat(cardPaddingValue) }
+    /// Space around each icon inside its tile (and thus the highlight's size).
+    private var tilePadding: CGFloat { CGFloat(tilePaddingValue) }
+    /// Concentric with the card; never sharper than 6 pt.
     private var tileRadius: CGFloat { max(6, cardRadius - cardPadding) }
+    /// Gap between the tile row and the browser name, shrinking with tight padding.
+    private var rowGap: CGFloat { min(6, max(2, cardPadding / 2)) }
+
+    /// Light rim drawn on top of the glass edge (replaces the dark-looking edge).
+    private var borderStyle: Color {
+        showBorder ? Color(hex: borderHex).opacity(borderOpacity) : .clear
+    }
+    private var borderLineWidth: CGFloat { showBorder ? CGFloat(borderWidth) : 0 }
 
     private var glass: Glass {
         switch material {
@@ -151,6 +167,11 @@ struct PickerOverlay: View {
             }
             .buttonStyle(.plain)
             .glassEffect(glass.interactive(!isPreview), in: .capsule)
+            .overlay {
+                Capsule()
+                    .strokeBorder(borderStyle, lineWidth: borderLineWidth)
+                    .allowsHitTesting(false)
+            }
         }
         .fixedSize()
         .scaleEffect(chipBounce ? 0.92 : 1)
@@ -175,7 +196,7 @@ struct PickerOverlay: View {
     }
 
     private var card: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: rowGap) {
             HStack(spacing: CGFloat(tileSpacing)) {
                 if showSaveTile {
                     saveTile
@@ -199,6 +220,11 @@ struct PickerOverlay: View {
         }
         .padding(cardPadding)
         .glassEffect(glass, in: .rect(cornerRadius: cardRadius))
+        .overlay {
+            RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
+                .strokeBorder(borderStyle, lineWidth: borderLineWidth)
+                .allowsHitTesting(false)
+        }
         .animation(motion.selection, value: selected)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = $0 }
     }

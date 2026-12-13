@@ -91,6 +91,12 @@ enum Appearance {
         static let cornerRadius = "pickerCornerRadius"
         static let iconSize = "pickerIconSize"
         static let tileSpacing = "pickerTileSpacing"
+        static let cardPadding = "pickerCardPadding"
+        static let tilePadding = "pickerTilePadding"
+        static let showBorder = "pickerShowBorder"
+        static let borderHex = "pickerBorderHex"
+        static let borderWidth = "pickerBorderWidth"
+        static let borderOpacity = "pickerBorderOpacity"
         static let selectionStyle = "pickerSelectionStyle"
         static let motion = "pickerMotion"
         static let showURLChip = "pickerShowURLChip"
@@ -109,6 +115,12 @@ enum Appearance {
     static let cornerRadius = 28.0
     static let iconSize = 56.0
     static let tileSpacing = 4.0
+    static let cardPadding = 10.0     // glass edge → tiles
+    static let tilePadding = 5.0      // around each icon (also sizes the highlight)
+    static let showBorder = true
+    static let borderHex = "#FFFFFF"
+    static let borderWidth = 1.0
+    static let borderOpacity = 0.55
     static let selectionStyle = PickerSelectionStyle.fill.rawValue
     static let motion = PickerMotion.bouncy.rawValue
 
@@ -116,7 +128,8 @@ enum Appearance {
     static func reset() {
         let d = UserDefaults.standard
         [Key.material, Key.tintHex, Key.tintStrength, Key.backdropDim, Key.cornerRadius,
-         Key.iconSize, Key.tileSpacing, Key.selectionStyle, Key.motion, Key.showURLChip,
+         Key.iconSize, Key.tileSpacing, Key.cardPadding, Key.tilePadding, Key.showBorder,
+         Key.borderHex, Key.borderWidth, Key.borderOpacity, Key.selectionStyle, Key.motion, Key.showURLChip,
          Key.showNameLabel, Key.showNumberHints, Key.showSaveTile, Key.urlChipBelow,
          Key.pickerPosition].forEach { d.removeObject(forKey: $0) }
     }
