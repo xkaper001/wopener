@@ -8,6 +8,8 @@ import AppKit
 // Apple Event constants (FourCharCodes), avoiding a Carbon import.
 private let kGURL = AEEventClass(0x4755_524C)        // 'GURL'
 private let kDirectObject = AEKeyword(0x2D2D_2D2D)   // '----'
+private let kCoreEvent = AEEventClass(0x6165_7674)   // 'aevt'
+private let kOpenDocuments = AEEventID(0x6F64_6F63)  // 'odoc'
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var didFinishLaunching = false
@@ -22,6 +24,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             andSelector: #selector(handleGetURL(event:reply:)),
             forEventClass: kGURL,
             andEventID: AEEventID(kGURL)
+        )
+        // Double-clicked / "Open With" .html files arrive as an Open Documents event.
+        // Handle it ourselves: SwiftUI's lifecycle otherwise swallows it (the app
+        // launches and nothing happens).
+        NSAppleEventManager.shared().setEventHandler(
+            self,
+            andSelector: #selector(handleOpenDocuments(event:reply:)),
+            forEventClass: kCoreEvent,
+            andEventID: kOpenDocuments
         )
     }
 
@@ -61,6 +72,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
               let url = URL(string: string) else { return }
         if !didFinishLaunching { launchedViaURL = true }
         Task { @MainActor in PickerWindowController.shared.present(for: url) }
+    }
+
+    @objc private func handleOpenDocuments(event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {
+        guard let list = event.paramDescriptor(forKeyword: kDirectObject) else { return }
+        // A single document may arrive as a bare descriptor rather than a list.
+        let items: [NSAppleEventDescriptor] = list.numberOfItems > 0
+            ? (1...list.numberOfItems).compactMap { list.atIndex($0) }
+            : [list]
+        let files = items.compactMap(\.fileURLValue)
+        guard !files.isEmpty else { return }
+        if !didFinishLaunching { launchedViaURL = true }
+        // The picker shows one link at a time; open the first file. With several
+        // selected, the rest are queued one after another as each pick completes.
+        Task { @MainActor in PickerWindowController.shared.present(queue: files) }
     }
 
     // MARK: Main window visibility

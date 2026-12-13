@@ -65,7 +65,7 @@ final class BrowserManager {
                 .replacingOccurrences(of: ".app", with: "")
 
             let icon = NSWorkspace.shared.icon(forFile: appURL.path)
-            let profiles = ProfileStore.profiles(forBundleID: bid)
+            let profiles = ProfileStore.profiles(forBundleID: bid, appURL: appURL)
             if profiles.isEmpty {
                 found.append(Browser(id: bid, bundleID: bid, name: name, appURL: appURL,
                                      profile: nil, icon: icon))
@@ -81,21 +81,37 @@ final class BrowserManager {
         browsers = store.apply(to: found)
     }
 
-    /// Open the URL in the chosen browser (and profile, if any).
+    /// Open the URL in the chosen browser (and profile, if any). Works for web URLs
+    /// and local files (`file://`, e.g. a double-clicked .html document).
     func open(_ url: URL, in browser: Browser) {
-        // A profile launch must hit the browser binary directly with
-        // `--profile-directory=`: NSWorkspace's launch arguments are ignored when the
-        // browser is already running, but the binary forwards args to the live
-        // instance and respects the profile.
-        if let profile = browser.profile,
-           let exec = Bundle(url: browser.appURL)?.executableURL {
-            let process = Process()
-            process.executableURL = exec
-            process.arguments = ["--profile-directory=\(profile.directory)", url.absoluteString]
-            do { try process.run() } catch { fallbackOpen(url, in: browser) }
+        guard let profile = browser.profile else {
+            fallbackOpen(url, in: browser)
             return
         }
-        fallbackOpen(url, in: browser)
+        let args = ["--profile-directory=\(profile.directory)", url.absoluteString]
+
+        // Unsandboxed: hit the browser binary directly. NSWorkspace's launch arguments
+        // are ignored when the browser is already running, but the binary forwards
+        // args to the live instance and respects the profile.
+        if !ProfileStore.isSandboxed, let exec = Bundle(url: browser.appURL)?.executableURL {
+            let process = Process()
+            process.executableURL = exec
+            process.arguments = args
+            do { try process.run(); return } catch { /* fall through */ }
+        }
+
+        // Sandboxed (a child Process would inherit the sandbox) or the spawn failed:
+        // ask LaunchServices for a fresh instance carrying the args. Chromium's
+        // process singleton hands them to the running instance and exits.
+        let config = NSWorkspace.OpenConfiguration()
+        config.arguments = args
+        config.createsNewApplicationInstance = true
+        let appURL = browser.appURL
+        NSWorkspace.shared.openApplication(at: appURL, configuration: config) { _, error in
+            guard error != nil else { return }
+            NSWorkspace.shared.open([url], withApplicationAt: appURL,
+                                    configuration: NSWorkspace.OpenConfiguration())
+        }
     }
 
     private func fallbackOpen(_ url: URL, in browser: Browser) {

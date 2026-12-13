@@ -2,6 +2,19 @@
 //  BrowserPickerView.swift
 //  Wopener
 //
+//  The picker follows Apple's Liquid Glass guidance (HIG ▸ Materials, WWDC25
+//  "Meet Liquid Glass" / "Build a SwiftUI app with the new design"):
+//  • `.regular` glass for floating controls. `.clear` is reserved for controls over
+//    rich media and loses legibility over arbitrary windows, so it isn't used here.
+//  • Glass lives on the navigation layer only — no glass stacked on glass. The
+//    selection highlight is a vibrant fill inside the card, not another glass layer.
+//  • No custom shadows, white strokes or opaque fills on top of glass; the material
+//    supplies its own edge lighting, shadow and light/dark adaptation.
+//  • Concentric corners: tile radius = card radius − card padding.
+//  • All text sits on glass (never on the dimmed backdrop), using hierarchical
+//    styles (`.primary` / `.secondary`) so it picks up glass vibrancy.
+//  • `.interactive()` only on the elements that respond to clicks.
+//
 
 import AppKit
 import SwiftUI
@@ -15,6 +28,12 @@ struct PickerOverlay: View {
     let onSave: () -> Void
     let onCancel: () -> Void
 
+    // Geometry — kept concentric.
+    private let cardRadius: CGFloat = 28
+    private let cardPadding: CGFloat = 12
+    private var tileRadius: CGFloat { cardRadius - cardPadding }
+    private let iconSize: CGFloat = 56
+
     @State private var appeared = false
     @State private var selected = 0
     @State private var copied = false
@@ -22,6 +41,7 @@ struct PickerOverlay: View {
     @State private var copyResetTask: Task<Void, Never>?
     @State private var cardWidth: CGFloat = 0
     @State private var saved = false
+    @Namespace private var selectionNS
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("showNumberHints") private var showNumberHints = true
     @AppStorage("urlChipBelow") private var urlChipBelow = false
@@ -34,36 +54,38 @@ struct PickerOverlay: View {
         PickerPosition(rawValue: pickerPositionRaw) ?? .center
     }
 
+    private var selectionAnimation: Animation? {
+        reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.82)
+    }
+
     var body: some View {
         ZStack {
-            // Dimmed backdrop — clicking it cancels.
+            // Light scrim — focuses attention without muddying the glass. Click cancels.
             Color.black
-                .opacity(appeared ? 0.28 : 0)
+                .opacity(appeared ? 0.18 : 0)
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { onCancel() }
 
             VStack(spacing: 10) {
                 if urlChipBelow {
-                    // Chip below → name sits above the menu.
-                    VStack(spacing: 6) { nameLabel; cardCluster }
+                    cardCluster
                     urlChip
                 } else {
-                    // Chip above → name sits below the menu.
                     urlChip
-                    VStack(spacing: 6) { cardCluster; nameLabel }
+                    cardCluster
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: pickerPosition.alignment)
             .padding(pickerPosition == .center ? 0 : 48)
-            .scaleEffect(appeared ? 1 : 0.92)
+            .scaleEffect(appeared || reduceMotion ? 1 : 0.94)
             .opacity(appeared ? 1 : 0)
         }
         .focusable()
         .focused($focused)
         .focusEffectDisabled()
         .onAppear {
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { appeared = true }
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { appeared = true }
             focused = true
         }
         .onKeyPress(action: handleKey)
@@ -71,32 +93,41 @@ struct PickerOverlay: View {
 
     // MARK: Detached URL chip
 
+    /// Its own glass container so it never melts into the card when they sit close.
     private var urlChip: some View {
-        Button {
-            copyURL()
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: copied ? "checkmark" : "link")
-                    .font(.system(size: 11, weight: .semibold))
-                Text(copied ? "Copied" : displayURL)
-                    .font(.system(size: 12, weight: .medium))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: cardWidth > 0 ? cardWidth - 36 : 280)
-                    .fixedSize(horizontal: true, vertical: false)
+        GlassEffectContainer(spacing: 12) {
+            Button {
+                copyURL()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: copied ? "checkmark" : (url.isFileURL ? "doc" : "link"))
+                        .font(.system(size: 11, weight: .semibold))
+                        .contentTransition(.symbolEffect(.replace))
+                        .foregroundStyle(copied ? Color.green : Color.secondary)
+                    Text(copied ? "Copied" : displayURL)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: cardWidth > 0 ? cardWidth - 40 : 280)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .contentShape(.capsule)
             }
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .capsule)
         }
-        .buttonStyle(.plain)
-        .fixedSize(horizontal: true, vertical: false)
-        .glassEffect(.clear.interactive(), in: .capsule)
-        .scaleEffect(chipBounce ? 0.9 : 1)
-        .help("Click to copy the link")
+        .fixedSize()
+        .scaleEffect(chipBounce ? 0.92 : 1)
+        .help("Click or press C to copy the link")
     }
 
     private var displayURL: String {
+        if url.isFileURL {
+            return (url.path as NSString).abbreviatingWithTildeInPath
+        }
         if let host = url.host {
             let path = url.path
             return path.isEmpty || path == "/" ? host : host + path
@@ -106,97 +137,74 @@ struct PickerOverlay: View {
 
     // MARK: Picker card
 
-    /// Fixed-height name label for the selected browser. Lives outside the card so
-    /// showing it never shifts the icon tiles.
-    private var nameLabel: some View {
-        Text(browsers.indices.contains(selected) ? browsers[selected].name : " ")
-            .font(.system(size: 11, weight: .medium))
-            .lineLimit(1)
-            .truncationMode(.middle)
-            .foregroundStyle(.secondary)
-            .frame(height: 14)
-    }
-
-    /// Card wrapped in its own glass container so its glass never blends into the
-    /// detached URL chip, even when they sit close together.
     private var cardCluster: some View {
-        GlassEffectContainer(spacing: 16) { card }
+        GlassEffectContainer(spacing: 12) { card }
     }
 
     private var card: some View {
-        HStack(spacing: 4) {
-            if showSaveTile {
-                saveTile
-                Divider()
-                    .frame(height: 56)
-                    .padding(.horizontal, 2)
-            }
-            if browsers.isEmpty {
-                Text("No browsers found")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 4)
-            } else {
-                ForEach(Array(browsers.enumerated()), id: \.element.id) { index, browser in
-                    tile(browser, index: index)
+        VStack(spacing: 6) {
+            HStack(spacing: 4) {
+                if showSaveTile {
+                    saveTile
+                    Divider()
+                        .frame(height: iconSize - 8)
+                        .padding(.horizontal, 4)
+                }
+                if browsers.isEmpty {
+                    Text("No browsers found")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 8)
+                } else {
+                    ForEach(Array(browsers.enumerated()), id: \.element.id) { index, browser in
+                        tile(browser, index: index)
+                    }
                 }
             }
+            nameLabel
         }
-        .padding(10)
-        .glassEffect(.clear, in: .rect(cornerRadius: 20))
+        .padding(cardPadding)
+        .glassEffect(.regular, in: .rect(cornerRadius: cardRadius))
+        .animation(selectionAnimation, value: selected)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = $0 }
     }
 
-    /// Leading "Save for later" tile. Triggered by click or the configured save key.
-    /// On save the bookmark morphs into a green checkmark with a spring pop, then
-    /// the picker dismisses (see `triggerSave`).
+    /// Name of the selected browser, on the glass so it stays legible. Fixed height so
+    /// the card never jumps as the selection changes.
+    private var nameLabel: some View {
+        Text(browsers.indices.contains(selected) ? browsers[selected].name : " ")
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .frame(height: 16)
+            .contentTransition(.opacity)
+    }
+
+    /// Leading "Save for later" tile. On save the bookmark morphs into a checkmark
+    /// (SF Symbol replace transition), then the picker dismisses (see `triggerSave`).
     private var saveTile: some View {
         Button {
             triggerSave()
         } label: {
             VStack(spacing: 4) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(.white.opacity(0.9))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 14)
-                                .strokeBorder(.white.opacity(0.9), lineWidth: 1)
-                                .blendMode(.overlay)
-                        }
-                    // Dark bookmark — morphs out on save.
-                    Image(systemName: "bookmark.fill")
-                        .font(.system(size: 22, weight: .medium))
-                        .foregroundStyle(Color(red: 0.10, green: 0.12, blue: 0.16))
-                        .scaleEffect(saved ? 0.5 : 1)
-                        .opacity(saved ? 0 : 1)
-                    // Green check — draws in on save.
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(Color(red: 0.086, green: 0.639, blue: 0.290))
-                        .scaleEffect(saved ? 1 : 0.4)
-                        .opacity(saved ? 1 : 0)
+                    RoundedRectangle(cornerRadius: tileRadius - 4, style: .continuous)
+                        .fill(Color.primary.opacity(0.07))
+                    Image(systemName: saved ? "checkmark" : "bookmark.fill")
+                        .font(.system(size: 22, weight: saved ? .bold : .medium))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(saved ? Color.green : Color.primary)
+                        .contentTransition(.symbolEffect(.replace))
                 }
-                .frame(width: 56, height: 56)
-                .keyframeAnimator(initialValue: 1.0, trigger: saved) { [saved] content, scale in
-                    content.scaleEffect(saved ? scale : 1)
-                } keyframes: { _ in
-                    KeyframeTrack {
-                        CubicKeyframe(0.86, duration: 0.12)
-                        CubicKeyframe(1.1, duration: 0.18)
-                        CubicKeyframe(1.0, duration: 0.15)
-                    }
-                }
-                if showNumberHints {
-                    Text(saveForLaterKey)
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(.secondary)
-                }
+                .frame(width: iconSize, height: iconSize)
+                if showNumberHints { hint(saveForLaterKey == " " ? "␣" : saveForLaterKey) }
             }
-            .padding(2)
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .padding(6)
+            .contentShape(.rect(cornerRadius: tileRadius))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TilePressStyle())
         .help("Save for later")
     }
 
@@ -207,7 +215,8 @@ struct PickerOverlay: View {
             VStack(spacing: 4) {
                 Image(nsImage: browser.icon)
                     .resizable()
-                    .frame(width: 56, height: 56)
+                    .interpolation(.high)
+                    .frame(width: iconSize, height: iconSize)
                     .overlay(alignment: .bottomTrailing) {
                         if let profile = browser.profile {
                             ProfileBadge(profile: profile, size: 20)
@@ -215,51 +224,60 @@ struct PickerOverlay: View {
                         }
                     }
                 if showNumberHints {
-                    Text("\(index + 1)")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(index < 9 ? .secondary : Color.secondary.opacity(0))
+                    hint(index < 9 ? "\(index + 1)" : " ")
                 }
             }
-            .padding(2)
+            .padding(6)
             .background {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(.white.opacity(selected == index ? 0.18 : 0))
+                // One highlight that slides between tiles (matched geometry), drawn as
+                // a vibrant fill on the card's glass — not a second glass layer.
+                if selected == index {
+                    RoundedRectangle(cornerRadius: tileRadius, style: .continuous)
+                        .fill(.quaternary)
+                        .matchedGeometryEffect(id: "selection", in: selectionNS)
+                }
             }
-            .overlay {
-                RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(.white.opacity(selected == index ? 0.5 : 0), lineWidth: 1)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .contentShape(.rect(cornerRadius: tileRadius))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TilePressStyle())
         .onHover { hovering in
             if hovering { selected = index }
         }
         .help(browser.name)
     }
 
+    private func hint(_ label: String) -> some View {
+        Text(label)
+            .font(.system(size: 10, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(.tertiary)
+            .frame(height: 12)
+    }
+
     // MARK: Actions
 
-    private func copyURL() {
+    /// Copy the link. From the keyboard (`C` / `⌘C`) the picker closes right after the
+    /// "Copied" confirmation; clicking the chip keeps it open so you can still pick.
+    private func copyURL(thenDismiss: Bool = false) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(url.absoluteString, forType: .string)
 
-        // Bouncy press feedback.
-        withAnimation(.spring(response: 0.18, dampingFraction: 0.45)) { chipBounce = true }
-        withAnimation(.spring(response: 0.32, dampingFraction: 0.5).delay(0.1)) { chipBounce = false }
+        if !reduceMotion {
+            withAnimation(.spring(response: 0.18, dampingFraction: 0.45)) { chipBounce = true }
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.5).delay(0.1)) { chipBounce = false }
+        }
 
-        copied = true
-        // Revert "Copied" → URL after 2 seconds.
+        withAnimation(.snappy) { copied = true }
         copyResetTask?.cancel()
         copyResetTask = Task {
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(thenDismiss ? 0.45 : 2))
             guard !Task.isCancelled else { return }
-            copied = false
+            if thenDismiss { onCancel() } else { withAnimation(.snappy) { copied = false } }
         }
     }
 
-    /// Morph the bookmark into a green check, then hand off (caller dismisses)
-    /// once the confirmation has been seen.
+    /// Morph the bookmark into a checkmark, then hand off (caller dismisses) once the
+    /// confirmation has been seen.
     private func triggerSave() {
         guard !saved else { return }
         if reduceMotion {
@@ -268,15 +286,20 @@ struct PickerOverlay: View {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { saved = true }
         }
         Task {
-            try? await Task.sleep(for: .seconds(reduceMotion ? 0.2 : 0.65))
+            try? await Task.sleep(for: .seconds(reduceMotion ? 0.2 : 0.6))
             onSave()
         }
     }
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        // The configured save key fires before number/arrow handling.
+        // The configured save key fires before everything else.
         if !saveForLaterKey.isEmpty, press.characters == saveForLaterKey {
             triggerSave(); return .handled
+        }
+        // C or ⌘C copies the link.
+        if press.characters.lowercased() == "c",
+           press.modifiers.isEmpty || press.modifiers == .command {
+            copyURL(thenDismiss: true); return .handled
         }
         switch press.key {
         case .escape:
@@ -300,5 +323,14 @@ struct PickerOverlay: View {
     private func move(_ delta: Int) {
         guard !browsers.isEmpty else { return }
         selected = (selected + delta + browsers.count) % browsers.count
+    }
+}
+
+/// Subtle press feedback for tiles — scales the content, never the glass.
+private struct TilePressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }

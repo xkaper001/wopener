@@ -18,7 +18,8 @@ picker so you choose which real browser opens it.
 - `WopenerApp.swift` — `@main`. `@NSApplicationDelegateAdaptor(AppDelegate.self)`; one
   `Window("Wopener", id: "main")` scene hosting `MainWindowView`.
 - `AppDelegate.swift` — installs the `kAEGetURL` Apple Event handler (`'GURL'` =
-  `0x4755524C`) in `applicationWillFinishLaunching`. On URL → `PickerWindowController`.
+  `0x4755524C`) and the Open Documents handler (`'aevt'`/`'odoc'`, for `.html`
+  files) in `applicationWillFinishLaunching`. On URL/file → `PickerWindowController`.
   Creates the `MenuBarController`, enables open-at-login on first run, and always hides
   the main window on launch (the agent has no auto-shown window). `showMainWindow()` is
   invoked from the menu bar.
@@ -46,7 +47,7 @@ picker so you choose which real browser opens it.
 - `BrowserPickerView.swift` — `PickerOverlay`: dimmed backdrop (tap = cancel), detached
   glass URL chip (tap = copy), glass card of icon tiles with number badges, spring
   entry, hover/keyboard selection. Keys: `1`–`9` open that browser, `←`/`→` move
-  selection, `↩` opens selected, `Esc` cancels, save key (default `` ` ``) stashes the
+  selection, `↩` opens selected, `C`/`⌘C` copies + closes, `Esc` cancels, save key (default `` ` ``) stashes the
   link (`.onKeyPress`). **All picker UI here.**
 - `MainWindowView.swift` — `NavigationSplitView` sidebar with four panes
   (`SettingsCategory`): Saved, Browsers, General, About.

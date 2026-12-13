@@ -37,16 +37,18 @@ you.
 - **Glass picker on every link** — a borderless full-screen overlay with a card of
   browser tiles, built on Apple's Liquid Glass (`.glassEffect`).
 - **Keyboard-first** — `1`–`9` open that browser instantly, `←`/`→` move the selection,
-  `↩` opens the highlighted one, `Esc` cancels.
+  `↩` opens the highlighted one, `C` copies the link, `Esc` cancels.
 - **Per-profile entries** — Chromium-family browsers (Chrome, Brave, Edge, Vivaldi,
-  Opera…) expand into one tile per profile, with the signed-in account photo as a badge.
+  Opera, Helium, Thorium, Comet… and other Chromium forks, detected automatically) expand into one tile per profile, with the signed-in account photo as a badge.
 - **Save for later** — press the save key (default `` ` ``) in the picker to stash a
   link in the **Saved** tab instead of opening it. Reopen the picker for it anytime.
 - **Reorderable & toggleable browsers** — drag to set the number-key order; switch any
   browser off to hide it from the picker.
 - **Configurable picker** — choose where it anchors on screen (9 positions), where the
   URL chip sits, whether number hints show, and which key saves.
-- **Copy the link** — tap the detached URL chip to copy without opening anything.
+- **Copy the link** — press `C` (or `⌘C`), or tap the detached URL chip, to copy without opening anything.
+- **Local HTML files too** — double-click an `.html` file (or use Open With ▸ Wopener) and
+  the picker asks which browser should open it.
 - **Lives in the menu bar** — Wopener runs as a background agent with no Dock icon. The
   menu-bar icon opens the window, sets the default browser, or quits. The main window
   only appears when you ask for it.
@@ -121,7 +123,7 @@ Free ways to help are just as welcome:
 | Move selection | `←` / `→` |
 | Open highlighted browser | `↩` |
 | Cancel | `Esc`, or click the dimmed backdrop |
-| Copy the link | Click the URL chip |
+| Copy the link | `C` / `⌘C` (copies and closes), or click the URL chip |
 | Save for later | Press the save key (default `` ` ``), or click the Save tile |
 
 Manage everything from the main window's four tabs: **Saved**, **Browsers**,

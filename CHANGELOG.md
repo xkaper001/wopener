@@ -5,6 +5,28 @@ All notable changes to Wopener are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `C` (or `⌘C`) in the picker copies the link and closes the picker.
+- Opening an `.html`/`.xhtml` file (double-click, Open With) now shows the picker;
+  several files are shown one after another.
+- Per-profile tiles for more Chromium browsers (Opera GX, Helium, Thorium, Comet,
+  Vivaldi Snapshot, Chrome for Testing, Whale, Yandex…) plus automatic detection of
+  unknown Chromium forks.
+
+### Changed
+- Picker redesigned to Apple's Liquid Glass guidance: `.regular` glass instead of
+  `.clear`, no glass-on-glass, concentric corners, a sliding selection highlight, and
+  the browser name moved onto the glass for legibility.
+- Browser profiles are re-scanned each time the picker opens, so new profiles show
+  up without restarting Wopener.
+
+### Fixed
+- `.html` files opened with Wopener launched the app but did nothing.
+- Profile discovery now resolves the real home folder and logs why profiles are
+  missing (Console / Xcode, category "Profiles").
+
 ## [1.1.2] - 2026-12-13
 
 ### Changed

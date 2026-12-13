@@ -17,10 +17,29 @@ final class PickerWindowController {
     static let shared = PickerWindowController()
 
     private var panel: PickerPanel?
+    /// Further URLs waiting for their turn (several .html files opened at once).
+    private var pending: [URL] = []
+
+    /// Show the picker for each URL in turn: the next appears after a pick or save;
+    /// cancelling (Esc / backdrop click) drops the rest.
+    func present(queue urls: [URL]) {
+        guard let first = urls.first else { return }
+        pending = Array(urls.dropFirst())
+        present(for: first, keepQueue: true)
+    }
 
     /// Show the picker for `url`, centered on the screen under the cursor.
     func present(for url: URL) {
+        present(for: url, keepQueue: false)
+    }
+
+    private func present(for url: URL, keepQueue: Bool) {
+        if !keepQueue { pending = [] }
         dismiss()
+
+        // Re-scan so profiles added/removed since launch (or since the last link)
+        // show up without restarting Wopener. Reads a few small JSON files.
+        BrowserManager.shared.refresh()
 
         let screen = screenUnderCursor()
         let panel = PickerPanel(
@@ -41,13 +60,16 @@ final class PickerWindowController {
             browsers: BrowserManager.shared.enabledBrowsers,
             onPick: { [weak self] browser in
                 BrowserManager.shared.open(url, in: browser)
-                self?.dismiss()
+                self?.advance()
             },
             onSave: { [weak self] in
                 SavedLinksStore.shared.add(url)
-                self?.dismiss()
+                self?.advance()
             },
-            onCancel: { [weak self] in self?.dismiss() }
+            onCancel: { [weak self] in
+                self?.pending = []
+                self?.dismiss()
+            }
         )
 
         let hosting = NSHostingView(rootView: overlay)
@@ -58,6 +80,14 @@ final class PickerWindowController {
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
         self.panel = panel
+    }
+
+    /// Dismiss, then show the next queued URL if any.
+    private func advance() {
+        dismiss()
+        guard !pending.isEmpty else { return }
+        let next = pending.removeFirst()
+        present(for: next, keepQueue: true)
     }
 
     func dismiss() {
