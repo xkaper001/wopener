@@ -41,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   browser's profile folders when `Local State` can't be read or parsed, duplicate
   installs of the same browser no longer collide, and Browsers ▸ Profile detection
   shows why each browser does or doesn't get per-profile tiles.
+- Google Chrome's data folder is protected by macOS privacy controls; Wopener now
+  detects this and the Browsers tab shows a Full Disk Access prompt (with shortcuts
+  to System Settings and Finder) and rescans automatically when you return.
 - Browsers pane went blank when Profile detection was expanded; the report is now
   a fixed-size popover (with Rescan and Copy Report).
 - `.html` files opened with Wopener launched the app but did nothing.

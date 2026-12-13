@@ -120,6 +120,7 @@ enum ProfileStore {
 
         var byDir: [String: BrowserProfile] = [:]
         var problems: [String] = []
+        var permissionDenied = false
 
         // 1. Local State
         let localState = base.appendingPathComponent("Local State")
@@ -141,11 +142,19 @@ enum ProfileStore {
                 problems.append("Local State has no profile list")
             }
         } catch {
+            if isPermissionError(error) { permissionDenied = true }
             problems.append("Local State unreadable: \(error.localizedDescription)")
         }
 
         // 2. Folder scan (fills gaps / works when Local State failed)
-        if let items = try? FileManager.default.contentsOfDirectory(atPath: base.path) {
+        let items: [String]?
+        do {
+            items = try FileManager.default.contentsOfDirectory(atPath: base.path)
+        } catch {
+            if isPermissionError(error) { permissionDenied = true }
+            items = nil
+        }
+        if let items {
             for directory in items where byDir[directory] == nil
                 && (directory == "Default" || directory.hasPrefix("Profile ")) {
                 let prefs = base.appendingPathComponent(directory).appendingPathComponent("Preferences")
@@ -161,6 +170,14 @@ enum ProfileStore {
             }
         } else {
             problems.append("Can't list \(base.path)")
+        }
+
+        if permissionDenied && byDir.isEmpty {
+            let name = FileManager.default.displayName(atPath: appURL.path)
+                .replacingOccurrences(of: ".app", with: "")
+            blockedByPrivacy.append(name)
+            note(id, "macOS privacy protection blocks reading \(base.path). Give Wopener Full Disk Access (System Settings ▸ Privacy & Security ▸ Full Disk Access), then Rescan.", error: true)
+            return []
         }
 
         var result = Array(byDir.values)
@@ -190,11 +207,29 @@ enum ProfileStore {
         return FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
     }
 
+    /// Browsers whose data folder macOS privacy protection (TCC) refused to let us
+    /// read — Google Chrome's folder is protected on recent macOS. Granting Wopener
+    /// Full Disk Access lifts this. Display names, for the Browsers-pane banner.
+    private(set) static var blockedByPrivacy: [String] = []
+
+    static let fullDiskAccessURL =
+        URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!
+
+    private static func isPermissionError(_ error: Error) -> Bool {
+        let ns = error as NSError
+        if ns.domain == NSCocoaErrorDomain && ns.code == NSFileReadNoPermissionError { return true }
+        let posix = (ns.userInfo[NSUnderlyingErrorKey] as? NSError) ?? ns
+        return posix.domain == NSPOSIXErrorDomain && (posix.code == Int(EPERM) || posix.code == Int(EACCES))
+    }
+
     /// App path of the browser being inspected, included in each report line.
     private static var currentApp = ""
 
     /// Clear the report before a fresh scan.
-    static func resetReport() { report = [:] }
+    static func resetReport() {
+        report = [:]
+        blockedByPrivacy = []
+    }
 
     /// The whole report as plain text, for the Copy button and the console.
     static var reportText: String {

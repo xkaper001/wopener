@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import Combine
 import SwiftUI
 
 struct BrowsersPane: View {
@@ -16,10 +17,53 @@ struct BrowsersPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             statusSection
+            if !ProfileStore.blockedByPrivacy.isEmpty { privacySection }
             browsersSection
         }
         .padding(24)
         .onAppear { refreshStatus() }
+        // Coming back from System Settings after granting access → rescan.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshStatus()
+        }
+    }
+
+    /// Shown when macOS blocks a browser's profile data (e.g. Google Chrome).
+    private var privacySection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "lock.fill")
+                    .foregroundStyle(.orange)
+                Text("\(ProfileStore.blockedByPrivacy.joined(separator: ", ")) profiles need Full Disk Access")
+                    .font(.system(size: 13, weight: .medium))
+            }
+            Text("macOS protects this browser's data, so Wopener can't see its profiles. Turn on Wopener in Full Disk Access, then come back — the list refreshes automatically. Wopener only reads profile names and photos.")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            #if DEBUG
+            Text("Debug build: the copy Xcode runs lives in DerivedData and needs its own entry. Use Reveal in Finder and drag it into the Full Disk Access list.")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            #endif
+            HStack {
+                Button("Open Full Disk Access Settings") {
+                    NSWorkspace.shared.open(ProfileStore.fullDiskAccessURL)
+                }
+                .buttonStyle(.glassProminent)
+                Button("Reveal Wopener in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                }
+                .buttonStyle(.glass)
+                Button("Rescan") { refreshStatus() }
+                    .buttonStyle(.glass)
+            }
+            .controlSize(.small)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassEffect(.regular, in: .rect(cornerRadius: 18))
     }
 
     private var statusSection: some View {

@@ -74,6 +74,11 @@ The latest release is the primary download:
 
 This build is notarized, supports per-browser profiles, and can enable launch-at-login.
 
+> **Google Chrome profiles:** recent macOS versions protect Chrome's data folder. If
+> Chrome shows as a single tile, give Wopener **Full Disk Access** (System Settings ▸
+> Privacy & Security ▸ Full Disk Access). The Browsers tab shows a shortcut when this
+> is needed. Wopener only reads profile names and account photos.
+
 ### 2. Mac App Store
 
 Wopener is also available on the Mac App Store:
