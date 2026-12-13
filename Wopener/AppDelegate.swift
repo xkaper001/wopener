@@ -60,6 +60,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.hideMainWindows()
             }
         }
+
+        // Normal launch (not a link click): explain once if macOS blocks a browser's
+        // profile data (e.g. Chrome), with a shortcut to Full Disk Access.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self, !self.launchedViaURL else { return }
+            PrivacyPrompt.showIfNeeded()
+        }
     }
 
     /// Agent app: stay alive in the menu bar after the settings window is closed.

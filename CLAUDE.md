@@ -37,7 +37,9 @@ picker so you choose which real browser opens it.
   Safari profiles are intentionally unsupported (no public per-profile open API).
   Google Chrome's data folder is TCC-protected on recent macOS: reads fail with
   EPERM until Wopener has Full Disk Access (`ProfileStore.blockedByPrivacy` drives
-  the Browsers-pane banner). Debug builds in DerivedData need their own FDA entry.
+  the Browsers-pane banner and `PrivacyPrompt`, a one-time launch alert). There is no
+  API to request FDA; TCC grants are per signing identity, so Debug (Apple
+  Development) and release (Developer ID) builds each need their own grant.
 - `ProfileBadgeView.swift` — `ProfileBadge`: circular badge showing the account photo or
   a monogram, overlaid on a browser's icon.
 - `PickerPosition.swift` — the 9 on-screen anchor positions (center/edges/corners) for
