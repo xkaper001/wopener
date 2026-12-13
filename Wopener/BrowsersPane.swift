@@ -13,18 +13,28 @@ struct BrowsersPane: View {
     @State private var manager = BrowserManager.shared
     @State private var isDefault = BrowserManager.shared.isDefaultBrowser()
     @State private var showReport = false
+    /// Browsers blocked by macOS privacy protection, copied from ProfileStore on each
+    /// scan so the banner is driven by view state, not a static read mid-render.
+    @State private var blocked: [String] = []
 
+    private let rowHeight: CGFloat = 36
+
+    // One ScrollView with fixed-height children. A flexible List next to other
+    // content in a VStack can leave SwiftUI unable to resolve the layout on macOS,
+    // which blanks the whole window (seen with the banner and the old disclosure).
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            statusSection
-            if !ProfileStore.blockedByPrivacy.isEmpty { privacySection }
-            browsersSection
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                statusSection
+                if !blocked.isEmpty { privacySection }
+                browsersSection
+            }
+            .padding(24)
         }
-        .padding(24)
         .onAppear { refreshStatus() }
-        // Coming back from System Settings after granting access → rescan.
+        // Back from System Settings after granting access → rescan (only if needed).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            refreshStatus()
+            if !blocked.isEmpty { refreshStatus() }
         }
     }
 
@@ -34,7 +44,7 @@ struct BrowsersPane: View {
             HStack(spacing: 8) {
                 Image(systemName: "lock.fill")
                     .foregroundStyle(.orange)
-                Text("\(ProfileStore.blockedByPrivacy.joined(separator: ", ")) profiles need Full Disk Access")
+                Text("\(blocked.joined(separator: ", ")) profiles need Full Disk Access")
                     .font(.system(size: 13, weight: .medium))
             }
             Text("macOS protects this browser's data, so Wopener can't see its profiles. Turn on Wopener in Full Disk Access, then come back — the list refreshes automatically. Wopener only reads profile names and photos.")
@@ -143,6 +153,10 @@ struct BrowsersPane: View {
                 .onMove { manager.move(from: $0, to: $1) }
             }
             .listStyle(.inset)
+            .environment(\.defaultMinListRowHeight, rowHeight)
+            // Exact height: the outer ScrollView scrolls, the List never competes.
+            .frame(height: CGFloat(max(manager.browsers.count, 1)) * rowHeight + 12)
+            .scrollDisabled(true)
 
             profileReport
         }
@@ -170,6 +184,7 @@ struct BrowsersPane: View {
     private func refreshStatus() {
         manager.refresh()
         isDefault = manager.isDefaultBrowser()
+        blocked = ProfileStore.blockedByPrivacy
     }
 }
 

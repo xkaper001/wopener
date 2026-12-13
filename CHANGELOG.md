@@ -45,8 +45,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   detects this and the Browsers tab shows a Full Disk Access prompt (with shortcuts
   to System Settings and Finder) and rescans automatically when you return. A
   one-time alert at launch explains it too (with "Don't ask again").
-- Browsers pane went blank when Profile detection was expanded; the report is now
-  a fixed-size popover (with Rescan and Copy Report).
+- Browsers pane could go completely blank (when the Full Disk Access banner or
+  the old Profile detection section appeared). The pane is now one scroll view with
+  a fixed-height browser list, and the report is a fixed-size popover.
 - `.html` files opened with Wopener launched the app but did nothing.
 - Profile discovery now resolves the real home folder and logs why profiles are
   missing (Console / Xcode, category "Profiles").
