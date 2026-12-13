@@ -147,20 +147,25 @@ enum Appearance {
     static let material = PickerMaterial.clear.rawValue
     static let tintHex = "#7A5CFF"
     static let tintStrength = 0.35
-    static let backdropDim = 0.35
-    static let screenShadow = ScreenShadow.vignette.rawValue
+    static let backdropDim = 0.23
+    static let screenShadow = ScreenShadow.dim.rawValue
     static let lensHighlight = 0.5
-    static let cornerRadius = 28.0
-    static let iconSize = 56.0
-    static let tileSpacing = 4.0
-    static let cardPadding = 10.0     // glass edge → tiles
-    static let tilePadding = 5.0      // around each icon (also sizes the highlight)
+    static let cornerRadius = 20.0
+    static let iconSize = 54.0
+    static let tileSpacing = 0.0
+    static let cardPadding = 6.0      // glass edge → tiles
+    static let tilePadding = 0.0      // around each icon (also sizes the highlight)
     static let showBorder = true
-    static let borderHex = "#FFFFFF"
-    static let borderWidth = 1.0
+    static let borderHex = "#E5E5EA"
+    static let borderWidth = 1.5
     static let borderOpacity = 0.55
-    static let selectionStyle = PickerSelectionStyle.fill.rawValue
-    static let motion = PickerMotion.bouncy.rawValue
+    static let selectionStyle = PickerSelectionStyle.lift.rawValue
+    static let motion = PickerMotion.smooth.rawValue
+    static let showURLChip = true
+    static let showNameLabel = true
+    static let showNumberHints = false
+    static let showSaveTile = false
+    static let urlChipBelow = false
 
     /// Restore every appearance setting to its default.
     static func reset() {

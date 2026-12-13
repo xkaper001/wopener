@@ -41,13 +41,13 @@ struct PickerOverlay: View {
     @FocusState private var focused: Bool
 
     // Behaviour / layout
-    @AppStorage(Appearance.Key.showNumberHints) private var showNumberHints = true
-    @AppStorage(Appearance.Key.urlChipBelow) private var urlChipBelow = false
+    @AppStorage(Appearance.Key.showNumberHints) private var showNumberHints = Appearance.showNumberHints
+    @AppStorage(Appearance.Key.urlChipBelow) private var urlChipBelow = Appearance.urlChipBelow
     @AppStorage(Appearance.Key.pickerPosition) private var pickerPositionRaw = PickerPosition.center.rawValue
     @AppStorage("saveForLaterKey") private var saveForLaterKey = "`"
-    @AppStorage(Appearance.Key.showSaveTile) private var showSaveTile = true
-    @AppStorage(Appearance.Key.showURLChip) private var showURLChip = true
-    @AppStorage(Appearance.Key.showNameLabel) private var showNameLabel = true
+    @AppStorage(Appearance.Key.showSaveTile) private var showSaveTile = Appearance.showSaveTile
+    @AppStorage(Appearance.Key.showURLChip) private var showURLChip = Appearance.showURLChip
+    @AppStorage(Appearance.Key.showNameLabel) private var showNameLabel = Appearance.showNameLabel
 
     // Look
     @AppStorage(Appearance.Key.material) private var materialRaw = Appearance.material

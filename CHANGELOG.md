@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (4 %, adjustable down to off), no glass-on-glass, concentric corners, a sliding
   selection highlight, and the browser name moved onto the glass.
 - Picker look and layout options moved from General to the new Appearance pane.
+- New default look: clear glass, Dim screen shadow at 23 %, 20 pt corners, 54 pt
+  icons with no gap, 6 pt edge padding, no tile padding, light-grey 1.5 pt border at
+  55 %, Lift highlight, Smooth motion, number hints and Save tile hidden. Settings
+  you've already changed are kept; Reset to Defaults applies this look.
 - Browser profiles are re-scanned each time the picker opens, so new profiles show
   up without restarting Wopener.
 

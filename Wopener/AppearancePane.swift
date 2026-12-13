@@ -31,11 +31,11 @@ struct AppearancePane: View {
     @AppStorage(Appearance.Key.motion) private var motionRaw = Appearance.motion
     // Layout & elements
     @AppStorage(Appearance.Key.pickerPosition) private var pickerPositionRaw = PickerPosition.center.rawValue
-    @AppStorage(Appearance.Key.urlChipBelow) private var urlChipBelow = false
-    @AppStorage(Appearance.Key.showURLChip) private var showURLChip = true
-    @AppStorage(Appearance.Key.showNameLabel) private var showNameLabel = true
-    @AppStorage(Appearance.Key.showNumberHints) private var showNumberHints = true
-    @AppStorage(Appearance.Key.showSaveTile) private var showSaveTile = true
+    @AppStorage(Appearance.Key.urlChipBelow) private var urlChipBelow = Appearance.urlChipBelow
+    @AppStorage(Appearance.Key.showURLChip) private var showURLChip = Appearance.showURLChip
+    @AppStorage(Appearance.Key.showNameLabel) private var showNameLabel = Appearance.showNameLabel
+    @AppStorage(Appearance.Key.showNumberHints) private var showNumberHints = Appearance.showNumberHints
+    @AppStorage(Appearance.Key.showSaveTile) private var showSaveTile = Appearance.showSaveTile
 
     @State private var stage: PreviewStage = .wallpaper
     @State private var wallpaper: NSImage?
